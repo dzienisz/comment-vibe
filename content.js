@@ -1105,7 +1105,7 @@ function parseResponse(raw) {
   try { return unmarkVerdict(JSON.parse(json.trim())); } catch {}
   const m = json.match(/\{[\s\S]*?\}/);
   if (m) { try { return unmarkVerdict(JSON.parse(m[0])); } catch {} }
-  const l = raw.toLowerCase();
+  const l = raw.replace(AI_WATERMARK_CHARS, '').toLowerCase();
   const PROFANITY = /\b(fuck|shit|damn|ass|bastard|bitch|crap|piss|dick|cunt)\b/;
   if (PROFANITY.test(l) || l.includes('toxic') || l.includes('hateful')) return { sentiment: 'toxic' };
   if (l.includes('negative') || l.includes('harsh') || l.includes('rude'))  return { sentiment: 'negative' };
