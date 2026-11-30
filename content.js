@@ -305,9 +305,15 @@ function splitWatermarkEdges(text) {
 }
 
 function cleanRewriteOutput(raw) {
-  const { head, core, tail } = splitWatermarkEdges(typeof raw === 'string' ? raw : '');
-  let text = core;
-  text = text.replace(/^```(?:[a-zA-Z0-9_-]+)?\s*\n?([\s\S]*?)\n?```\s*$/, '$1').trim();
+  let { head, core: text, tail } = splitWatermarkEdges(typeof raw === 'string' ? raw : '');
+  const peel = () => {
+    const edges = splitWatermarkEdges(text);
+    head += edges.head;
+    tail = edges.tail + tail;
+    text = edges.core;
+  };
+  text = text.replace(/^```(?:[\w\u200B\u034F\u2060-]+)?\s*\n?([\s\S]*?)\n?```\s*$/, '$1');
+  peel();
   const quotePairs = [
     ['"""', '"""'],
     ['“', '”'],
@@ -320,8 +326,8 @@ function cleanRewriteOutput(raw) {
       break;
     }
   }
-  text = text.trim();
-  return text ? head + text + tail : '';
+  peel();
+  return text.replace(AI_WATERMARK_CHARS, '').trim() ? head + text + tail : '';
 }
 
 async function constructRewriteSession() {

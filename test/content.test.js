@@ -485,6 +485,10 @@ test('Edge AI watermark does not hide wrapping quotes or fences, and is kept', (
   assert.equal(cleanRewriteOutput(`“A clearer${W} sentence.”${W}`), `A clearer${W} sentence.${W}`);
   assert.equal(cleanRewriteOutput(W + '\n```text\nPlain text\n```\n' + W), `${W}Plain text${W}`);
   assert.equal(cleanRewriteOutput(`${W}${W}`), '');
+  assert.equal(cleanRewriteOutput('```\n' + W + '"Quoted body."\n```'), `${W}Quoted body.`);
+  assert.equal(cleanRewriteOutput('```te' + W + 'xt\nPlain text\n```'), 'Plain text');
+  assert.equal(cleanRewriteOutput(`"${W}"`), '');
+  assert.equal(cleanRewriteOutput('```\n' + W + '\n```'), '');
 });
 
 test('normalizeAppliedText ignores the Edge AI watermark', () => {
