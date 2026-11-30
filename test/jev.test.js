@@ -8,6 +8,7 @@ const {
   handleJevMessage,
   jevAnalyze,
   jevErrorMessage,
+  jevReconcile,
   parseJevResponse,
   resolveJevProvider,
   JEV_DATA_COLLECTION,
@@ -292,4 +293,22 @@ test('Chrome permission queries never carry data_collection', async () => {
   await handleJevMessage({ type: 'cv-jev-analyze', text: 'hi' }, fetchImpl);
   assert.ok(asked.length > 0);
   for (const query of asked) assert.equal('data_collection' in query, false);
+});
+
+test('jevReconcile turns Fast mode off when its permissions are missing', async () => {
+  const writes = [];
+  const api = granted => ({
+    storage: { local: {
+      get: async defaults => ({ ...defaults, cvJevEnabled: true, cvJevProvider: 'typesafe', cvJevKey: 'tsk_test' }),
+      set: async update => { writes.push(update); },
+    } },
+    permissions: {
+      getAll: async () => ({ origins: [], data_collection: [] }),
+      contains: async () => granted,
+    },
+  });
+  assert.equal(await jevReconcile(api(true)), false);
+  assert.deepEqual(writes, []);
+  assert.equal(await jevReconcile(api(false)), true);
+  assert.deepEqual(writes, [{ cvJevEnabled: false }]);
 });

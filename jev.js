@@ -200,6 +200,16 @@ async function jevPermitted(provider = 'typesafe', api = jevExtApi()) {
   }
 }
 
+// A stored "on" without the permissions it needs (e.g. Firefox's new data
+// consent after an update, or a revoked host) would keep content scripts in
+// Fast mode's manual-check flow while every request is refused: turn it off.
+async function jevReconcile(api = jevExtApi()) {
+  const { enabled, provider } = await jevSettings(api);
+  if (!enabled || await jevPermitted(provider, api)) return false;
+  await Promise.resolve(api?.storage?.local?.set({ [JEV_STORAGE.enabled]: false })).catch(() => {});
+  return true;
+}
+
 function jevHost(provider) {
   try {
     return new URL(jevProvider(provider).endpoint).host;
@@ -245,6 +255,7 @@ function handleJevMessage(message, fetchImpl) {
 // sendResponse + `return true` instead of returning the promise: Chrome only
 // recently started honouring promise-returning onMessage listeners.
 if (typeof chrome !== 'undefined' || typeof browser !== 'undefined') {
+  jevExtApi()?.runtime?.onInstalled?.addListener(() => { jevReconcile(); });
   jevExtApi()?.runtime?.onMessage?.addListener((message, sender, sendResponse) => {
     const pending = handleJevMessage(message);
     if (!pending) return undefined;
@@ -259,6 +270,7 @@ if (typeof module !== 'undefined' && module.exports) {
     handleJevMessage,
     jevAnalyze,
     jevErrorMessage,
+    jevReconcile,
     parseJevResponse,
     resolveJevProvider,
     JEV_PROVIDERS,

@@ -325,6 +325,9 @@ async function initCloud(api) {
     api.permissions.contains(fastQuery(FAST_PROVIDERS[fastProvider])),
   ).catch(() => false);
   const enabled = data?.cvJevEnabled === true && permitted;
+  if (data?.cvJevEnabled === true && !permitted) {
+    await Promise.resolve(local.set({ cvJevEnabled: false })).catch(() => {});
+  }
   toggle.checked = enabled;
   config.hidden = !enabled;
   applyProvider(fastProvider, data?.[FAST_PROVIDERS[fastProvider].keyStorage]);
