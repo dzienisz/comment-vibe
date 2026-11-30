@@ -312,7 +312,10 @@ function cleanRewriteOutput(raw) {
     tail = edges.tail + tail;
     text = edges.core;
   };
-  text = text.replace(/^```(?:[\w\u200B\u034F\u2060-]+)?\s*\n?([\s\S]*?)\n?```\s*$/, '$1');
+  text = text.replace(/^```([\w\u200B\u034F\u2060-]+)?\s*\n?([\s\S]*?)\n?```\s*$/, (_, tag = '', body) => {
+    if (tag.includes(EDGE_AI_WATERMARK)) head += EDGE_AI_WATERMARK;
+    return body;
+  });
   peel();
   const quotePairs = [
     ['"""', '"""'],
