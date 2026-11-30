@@ -506,6 +506,10 @@ test('parseResponse reads JSON that carries the Edge AI watermark', () => {
     sentiment: 'negative',
     suggestion: `Be ${W}kind "here".`,
   });
+  assert.deepEqual(parseResponse(`{"senti${W}ment":"tox${W}ic","reason":"Insult${W}."}`), {
+    sentiment: 'toxic',
+    reason: `Insult${W}.`,
+  });
 });
 
 test('cleanRewriteOutput removes fences and wrapping quotes without touching inner quotes', () => {

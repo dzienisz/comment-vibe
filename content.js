@@ -1087,12 +1087,24 @@ function stripWatermarkOutsideStrings(raw) {
   return out;
 }
 
+// Keys and the sentiment enum are matched exactly, so they lose the watermark;
+// free-text values (reason, suggestion) keep it.
+function unmarkVerdict(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
+  const out = {};
+  for (const [key, value] of Object.entries(obj)) {
+    const k = key.replace(AI_WATERMARK_CHARS, '');
+    out[k] = k === 'sentiment' && typeof value === 'string' ? value.replace(AI_WATERMARK_CHARS, '') : value;
+  }
+  return out;
+}
+
 function parseResponse(raw) {
   raw = String(raw ?? '');
   const json = stripWatermarkOutsideStrings(raw);
-  try { return JSON.parse(json.trim()); } catch {}
+  try { return unmarkVerdict(JSON.parse(json.trim())); } catch {}
   const m = json.match(/\{[\s\S]*?\}/);
-  if (m) { try { return JSON.parse(m[0]); } catch {} }
+  if (m) { try { return unmarkVerdict(JSON.parse(m[0])); } catch {} }
   const l = raw.toLowerCase();
   const PROFANITY = /\b(fuck|shit|damn|ass|bastard|bitch|crap|piss|dick|cunt)\b/;
   if (PROFANITY.test(l) || l.includes('toxic') || l.includes('hateful')) return { sentiment: 'toxic' };
