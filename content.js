@@ -1065,10 +1065,33 @@ async function streamPrompt(session, messages, onEarlySentiment, signal, usesCon
   return raw;
 }
 
+// Drops watermark copies between JSON tokens but keeps them inside string
+// values: a suggestion is AI text the user may apply.
+function stripWatermarkOutsideStrings(raw) {
+  let out = '';
+  let inString = false;
+  for (let i = 0; i < raw.length; i++) {
+    if (!inString && raw.startsWith(EDGE_AI_WATERMARK, i)) {
+      i += EDGE_AI_WATERMARK.length - 1;
+      continue;
+    }
+    const c = raw[i];
+    if (inString && c === '\\') {
+      out += c + (raw[i + 1] ?? '');
+      i++;
+      continue;
+    }
+    if (c === '"') inString = !inString;
+    out += c;
+  }
+  return out;
+}
+
 function parseResponse(raw) {
-  raw = String(raw ?? '').split(EDGE_AI_WATERMARK).join('');
-  try { return JSON.parse(raw.trim()); } catch {}
-  const m = raw.match(/\{[\s\S]*?\}/);
+  raw = String(raw ?? '');
+  const json = stripWatermarkOutsideStrings(raw);
+  try { return JSON.parse(json.trim()); } catch {}
+  const m = json.match(/\{[\s\S]*?\}/);
   if (m) { try { return JSON.parse(m[0]); } catch {} }
   const l = raw.toLowerCase();
   const PROFANITY = /\b(fuck|shit|damn|ass|bastard|bitch|crap|piss|dick|cunt)\b/;
