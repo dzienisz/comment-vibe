@@ -250,6 +250,8 @@ const FAST_PROVIDERS = {
   subq:     { vendor: 'SubQ',     sendsTo: 'SubQ',        host: 'api.subq.ai',     origin: 'https://api.subq.ai/*',     keyStorage: 'cvSubqKey', consoleUrl: 'https://console.subq.ai' },
   typesafe: { vendor: 'TypeSafe', sendsTo: 'TypeSafe AI', host: 'api.typesafe.ai', origin: 'https://api.typesafe.ai/*', keyStorage: 'cvJevKey',  consoleUrl: 'https://console.typesafe.ai/keys' },
 };
+// Same list as JEV_DATA_COLLECTION in jev.js (Firefox 140+ data consent).
+const FAST_DATA_COLLECTION = ['personalCommunications', 'websiteContent'];
 let fastProvider = 'typesafe';
 let onFastModeChange = null;
 
@@ -309,10 +311,18 @@ async function initCloud(api) {
     keyBox.placeholder = storedKey ? 'Key saved — paste to replace' : 'Paste your key';
   };
 
+  // Firefox's consent system is detected up front: permission requests must
+  // stay the first await in each click handler (user gesture).
+  const all = await Promise.resolve(api.permissions.getAll?.()).catch(() => null);
+  const askData = Array.isArray(all?.data_collection);
+  const fastQuery = info => askData
+    ? { origins: [info.origin], data_collection: FAST_DATA_COLLECTION }
+    : { origins: [info.origin] };
+
   fastProvider = resolveFastProvider(data?.cvJevProvider, data?.cvJevKey);
   const provider = () => providerSel.value;
   const permitted = await Promise.resolve(
-    api.permissions.contains({ origins: [FAST_PROVIDERS[fastProvider].origin] }),
+    api.permissions.contains(fastQuery(FAST_PROVIDERS[fastProvider])),
   ).catch(() => false);
   const enabled = data?.cvJevEnabled === true && permitted;
   toggle.checked = enabled;
@@ -355,7 +365,7 @@ async function initCloud(api) {
     // Fast mode is on: ask for the new provider's host straight from the
     // change event (it is a user gesture); on denial revert the select.
     const granted = await Promise.resolve(
-      api.permissions.request({ origins: [info.origin] }),
+      api.permissions.request(fastQuery(info)),
     ).catch(() => false);
     if (!granted) {
       providerSel.value = fastProvider;
@@ -391,7 +401,7 @@ async function initCloud(api) {
     }
     const info = FAST_PROVIDERS[provider()];
     const granted = await Promise.resolve(
-      api.permissions.request({ origins: [info.origin] }),
+      api.permissions.request(fastQuery(info)),
     ).catch(() => false);
     if (!granted) {
       toggle.checked = false;
@@ -418,7 +428,7 @@ async function initCloud(api) {
     }
     const info = FAST_PROVIDERS[provider()];
     const granted = await Promise.resolve(
-      api.permissions.request({ origins: [info.origin] }),
+      api.permissions.request(fastQuery(info)),
     ).catch(() => false);
     if (!granted) return;
     if (!await test(apiKey)) return;

@@ -2,7 +2,7 @@
 
 A browser extension that uses on-device AI (Chrome's Gemini Nano, or Firefox's AI runtime) to analyse the tone of your comments in real time — before you hit post.
 
-![Chrome](https://img.shields.io/badge/Chrome-127%2B-blue) ![Firefox](https://img.shields.io/badge/Firefox-134%2B-orange) ![Edge](https://img.shields.io/badge/Edge-139%2B-0078D7) ![Manifest V3](https://img.shields.io/badge/Manifest-V3-green) ![On-device AI](https://img.shields.io/badge/AI-On--device-purple) [![I Ship This](https://ishipthis.com/badge/dzienisz.svg)](https://ishipthis.com/dzienisz?utm_source=badge)
+![Chrome](https://img.shields.io/badge/Chrome-127%2B-blue) ![Firefox](https://img.shields.io/badge/Firefox-140%2B-orange) ![Edge](https://img.shields.io/badge/Edge-139%2B-0078D7) ![Manifest V3](https://img.shields.io/badge/Manifest-V3-green) ![On-device AI](https://img.shields.io/badge/AI-On--device-purple) [![I Ship This](https://ishipthis.com/badge/dzienisz.svg)](https://ishipthis.com/dzienisz?utm_source=badge)
 
 **▶ [Install from the Chrome Web Store](https://chromewebstore.google.com/detail/comment-vibe/kibcnjcipaofjlbbnjdjaobbkoajiejp)** · **[Install from Firefox Add-ons](https://addons.mozilla.org/firefox/addon/comment-vibe-on-device-check/)** · [Website](https://dzienko.dev/comment-vibe/) · [API playground](https://dzienko.dev/comment-vibe/playground/)
 
@@ -76,9 +76,8 @@ What differs from the Chrome experience:
 
 Setup on Firefox:
 
-1. Firefox 134+. On Firefox 134–139 set `browser.ml.enable` and
-   `extensions.ml.enabled` to `true` in `about:config` (both are on by default
-   since Firefox 140)
+1. Firefox 140+ (the add-on's minimum since it declares Firefox's built-in
+   data collection consent; the AI prefs are on by default there)
 2. [Install Comment Vibe from Firefox Add-ons](https://addons.mozilla.org/firefox/addon/comment-vibe-on-device-check/),
    open the popup, and click **Enable on-device AI**
    (grants the optional `trialML` permission and downloads the model once)

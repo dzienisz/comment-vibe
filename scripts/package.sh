@@ -118,8 +118,11 @@ check_references "$FF_ZIP"
 grep -q '"gecko"' <<<"$ff_manifest" \
   && ok "Firefox gecko variant" || bad "Firefox manifest missing gecko settings"
 grep -q data_collection_permissions <<<"$ff_manifest" \
-  && bad "data_collection_permissions present (AMO warns below Firefox 140)" \
-  || ok "no unsupported data_collection_permissions key"
+  && ok "data_collection_permissions declared" \
+  || bad "Firefox manifest missing data_collection_permissions"
+grep -q '"strict_min_version": "140.0"' <<<"$ff_manifest" \
+  && ok "strict_min_version 140.0 (needed by data_collection_permissions)" \
+  || bad "strict_min_version must be 140.0 for data_collection_permissions"
 
 if [ "$fail" -ne 0 ]; then echo "✗ package verification failed" >&2; exit 1; fi
 

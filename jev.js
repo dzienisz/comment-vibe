@@ -51,6 +51,11 @@ const JEV_STORAGE = {
 };
 const JEV_SENTIMENTS = ['positive', 'neutral', 'negative', 'toxic'];
 
+// Firefox 140+ built-in data consent: Fast mode sends the draft comment the
+// user typed into a page, declared optional in manifest.firefox.json and
+// granted together with the provider's host permission.
+const JEV_DATA_COLLECTION = ['personalCommunications', 'websiteContent'];
+
 const JEV_QUESTIONS = {
   tone: {
     type: 'choice',
@@ -178,9 +183,18 @@ async function jevStoredKey(provider, api = jevExtApi()) {
   return typeof key === 'string' ? key : '';
 }
 
+// Only Firefox's consent system adds `data_collection` to getAll(); Chrome and
+// Edge reject queries that carry the key.
+async function jevPermissionQuery(provider = 'typesafe', api = jevExtApi()) {
+  const query = { origins: [jevProvider(provider).origin] };
+  const all = await Promise.resolve(api?.permissions?.getAll?.()).catch(() => null);
+  if (Array.isArray(all?.data_collection)) query.data_collection = JEV_DATA_COLLECTION;
+  return query;
+}
+
 async function jevPermitted(provider = 'typesafe', api = jevExtApi()) {
   try {
-    return !!await api?.permissions?.contains({ origins: [jevProvider(provider).origin] });
+    return !!await api?.permissions?.contains(await jevPermissionQuery(provider, api));
   } catch {
     return false;
   }
@@ -249,6 +263,7 @@ if (typeof module !== 'undefined' && module.exports) {
     resolveJevProvider,
     JEV_PROVIDERS,
     JEV_ENDPOINT,
+    JEV_DATA_COLLECTION,
     JEV_ORIGIN,
     JEV_STORAGE,
   };
