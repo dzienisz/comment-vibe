@@ -21,12 +21,12 @@ const dl = report => m =>
   });
 
 const RELEASE_INFO = {
-  verifiedAt: '2026-11-07',
-  stable: 157,
-  beta: 158,
-  nextStableDate: '2026-11-17',
+  verifiedAt: '2026-11-30',
+  stable: 158,
+  beta: 159,
+  nextStableDate: '2026-12-08',
   source: 'https://chromiumdash.appspot.com/schedule',
-  betaSource: 'https://chromestatus.com/release-notes/158',
+  betaSource: 'https://chromestatus.com/release-notes/159',
   roadmap: 'https://chromestatus.com/roadmap',
 };
 
@@ -210,9 +210,10 @@ const APIS = [
       Obsługę konkretnej kombinacji sprawdzaj przez <code>availability()</code> z tymi samymi
       <code>expectedInputs</code> i <code>expectedOutputs</code>, których użyjesz w <code>create()</code>;
       wejście audio wymaga GPU. Udokumentowane języki to en, ja, es, de i fr — demo domyślnie używa angielskiego.
-      <br><br>Na web parametr <code>samplingMode</code> pozostaje osobnym origin trial, przedłużonym do Chrome 159.
-      Chrome Status planuje włączenie go domyślnie w Chrome 160 (Beta 2.12.2026, Stable 5.01.2027) — wpis ma
-      status Proposed, bez Intent to Ship, więc termin może się przesunąć. Tryb rozumowania
+      <br><br>Na web parametr <code>samplingMode</code> pozostaje osobnym origin trial, ponownie przedłużonym
+      (Intent to Extend z 20.11.2026) do Chrome 165. Chrome Status nadal wpisuje włączenie domyślne w Chrome 160
+      (Beta 2.12.2026, Stable 5.01.2027), ale Intent to Ship z 9.11.2026 nie ma akceptacji API owners — czeka na
+      przegląd TAG — więc wydanie w 160 jest mało prawdopodobne. Tryb rozumowania
       (<code>thinkingEffort</code>) jest dopiero na etapie Intent to Prototype.
       <br><br><strong>MTP (Multi-Token Prediction) dla Gemma 4 — developer trial w Chrome Canary (flagi są też w Chrome 156 Stable).</strong>
       Mały model-szkic proponuje kilka tokenów naraz, a Gemma 4 sprawdza je równolegle; Google podaje
@@ -867,11 +868,11 @@ const AVAIL_META = {
 // stronach WWW — lokalne AI jest tylko dla rozszerzeń (browser.trial.ml), więc
 // dema na żywo są w osobnym rozszerzeniu playground-firefox/.
 const FIREFOX_STATUS = {
-  verifiedAt: '2026-11-07',
-  release: 159,
-  beta: 160,
-  nightly: 162,
-  esr: '153.6.0esr',
+  verifiedAt: '2026-11-30',
+  release: 161,
+  beta: 162,
+  nightly: 163,
+  esr: '153.8.0esr',
   docs: 'https://firefox-source-docs.mozilla.org/toolkit/components/ml/extensions.html',
   playgroundUrl: 'https://github.com/dzienisz/comment-vibe/tree/main/playground-firefox',
   webApis: [
@@ -902,7 +903,7 @@ const POSITION_META = {
 // Źródło: dokumentacja Microsoft Edge (web-platform), wpis o Aion Instruct z 19.11.2026
 // oraz edge://flags w Edge 158 Stable i 160 Canary.
 const EDGE_STATUS = {
-  verifiedAt: '2026-11-21',
+  verifiedAt: '2026-11-30',
   stable: 158,
   beta: 159,
   dev: 160,
@@ -917,7 +918,9 @@ const EDGE_STATUS = {
     { id: 'prompt', state: 'preview', doc: 'prompt-api', note:
       'Developer preview od Edge 158, także w Stable: flaga <em>Prompt API</em> (<code>edge://flags/#edge-prompt-api</code>). ' +
       'Model: Aion Instruct. Dla stron WWW jest też origin trial; Microsoft opisuje go tylko dla domen HTTPS, ' +
-      'nie dla rozszerzeń.' },
+      'nie dla rozszerzeń. Od Edge 159 (10.12.2026) osobny origin trial <em>Prompt API sampling parameters</em> ' +
+      'daje stronom <code>topK</code> i <code>temperature</code> — inaczej niż Chrome, który na web proponuje ' +
+      '<code>samplingMode</code>.' },
     { id: 'summarizer', state: 'preview', doc: 'writing-assistance-apis', note:
       'Developer preview od Edge 158, flaga <em>Summarizer API</em>. Model: Aion Instruct.' },
     { id: 'translator', state: 'default', doc: 'translator-api', note:
