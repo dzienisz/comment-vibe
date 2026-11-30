@@ -20,6 +20,7 @@ const {
   buildTooltipTools,
   cacheKey,
   cleanRewriteOutput,
+  EDGE_AI_WATERMARK,
   cleanResultCache,
   constructSession,
   DECISION_SCHEMA,
@@ -44,6 +45,7 @@ const {
   normalizeHost,
   parseAnalysisResponse,
   parseDecision,
+  normalizeAppliedText,
   parseResponse,
   resetSessionState,
   rewriteText,
@@ -474,6 +476,28 @@ test('buildRewriteMessages frames the text as a user draft, never a reply, and k
   assert.equal(REWRITE_MODES.grammar.instruction, 'Fix spelling, grammar and punctuation only. Change nothing else — keep the wording, tone and length.');
   assert.equal(REWRITE_MODES.shorter.instruction, 'Make it clearly shorter — cut filler and repetition, keep every essential point. Aim for at most half the length.');
   assert.equal(REWRITE_MODES.clearer.instruction, 'Make it clearer and easier to read: simpler words, shorter sentences, one idea per sentence. Keep the meaning and length roughly the same.');
+});
+
+test('Edge AI watermark does not hide wrapping quotes or fences, and is kept', () => {
+  const W = EDGE_AI_WATERMARK;
+  assert.equal(W, '\u200B\u034F\u2060\u200B');
+  assert.equal(cleanRewriteOutput(`${W}"A clearer sentence."`), `${W}A clearer sentence.`);
+  assert.equal(cleanRewriteOutput(`“A clearer${W} sentence.”${W}`), `A clearer${W} sentence.${W}`);
+  assert.equal(cleanRewriteOutput(W + '\n```text\nPlain text\n```\n' + W), `${W}Plain text${W}`);
+  assert.equal(cleanRewriteOutput(`${W}${W}`), '');
+});
+
+test('normalizeAppliedText ignores the Edge AI watermark', () => {
+  const W = EDGE_AI_WATERMARK;
+  assert.equal(normalizeAppliedText(`${W}Hello  ${W}world${W}`), normalizeAppliedText('Hello world'));
+});
+
+test('parseResponse reads JSON that carries the Edge AI watermark', () => {
+  const W = EDGE_AI_WATERMARK;
+  assert.deepEqual(parseResponse(`${W}{"sentiment":"negative",${W}"reason":"Harsh."}`), {
+    sentiment: 'negative',
+    reason: 'Harsh.',
+  });
 });
 
 test('cleanRewriteOutput removes fences and wrapping quotes without touching inner quotes', () => {

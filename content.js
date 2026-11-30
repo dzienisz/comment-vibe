@@ -283,8 +283,30 @@ function languageName(code) {
   }
 }
 
+// Edge 158+ marks Prompt API text as AI-generated with this invisible sequence
+// (zero or more copies, anywhere). Rewrites keep it; it only must not hide the
+// wrapping quotes/fences or break the "still the applied rewrite?" comparison.
+const EDGE_AI_WATERMARK = '\u200B\u034F\u2060\u200B';
+const AI_WATERMARK_CHARS = /[\u200B\u034F\u2060]/g;
+
+function splitWatermarkEdges(text) {
+  let head = '';
+  let tail = '';
+  let core = text.trim();
+  while (core.startsWith(EDGE_AI_WATERMARK)) {
+    head += EDGE_AI_WATERMARK;
+    core = core.slice(EDGE_AI_WATERMARK.length).trim();
+  }
+  while (core.endsWith(EDGE_AI_WATERMARK)) {
+    tail += EDGE_AI_WATERMARK;
+    core = core.slice(0, -EDGE_AI_WATERMARK.length).trim();
+  }
+  return { head, core, tail };
+}
+
 function cleanRewriteOutput(raw) {
-  let text = typeof raw === 'string' ? raw.trim() : '';
+  const { head, core, tail } = splitWatermarkEdges(typeof raw === 'string' ? raw : '');
+  let text = core;
   text = text.replace(/^```(?:[a-zA-Z0-9_-]+)?\s*\n?([\s\S]*?)\n?```\s*$/, '$1').trim();
   const quotePairs = [
     ['"""', '"""'],
@@ -298,7 +320,8 @@ function cleanRewriteOutput(raw) {
       break;
     }
   }
-  return text.trim();
+  text = text.trim();
+  return text ? head + text + tail : '';
 }
 
 async function constructRewriteSession() {
@@ -1037,6 +1060,7 @@ async function streamPrompt(session, messages, onEarlySentiment, signal, usesCon
 }
 
 function parseResponse(raw) {
+  raw = String(raw ?? '').split(EDGE_AI_WATERMARK).join('');
   try { return JSON.parse(raw.trim()); } catch {}
   const m = raw.match(/\{[\s\S]*?\}/);
   if (m) { try { return JSON.parse(m[0]); } catch {} }
@@ -1562,7 +1586,7 @@ const tracked = new WeakMap();
 // applied (e.g. spaces → NBSP), so "is this still the applied rewrite?" is
 // compared on whitespace-collapsed forms.
 function normalizeAppliedText(text) {
-  return String(text ?? '').trim().replace(/\s+/g, ' ');
+  return String(text ?? '').replace(AI_WATERMARK_CHARS, '').trim().replace(/\s+/g, ' ');
 }
 
 function getText(el) {
@@ -2183,6 +2207,8 @@ if (typeof document !== 'undefined') {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    EDGE_AI_WATERMARK,
+    normalizeAppliedText,
     analyzeText,
     analyzeViaBackground,
     analyzeViaDecisions,

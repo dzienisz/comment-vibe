@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Edge: rewrites with Microsoft's AI watermark.** Since Edge 158 Prompt API text can carry the invisible sequence U+200B U+034F U+2060 U+200B. Rewrites keep it (it is Microsoft's AI-generated disclosure), but `cleanRewriteOutput` now strips wrapping quotes and code fences even when a watermark sits outside them, `normalizeAppliedText` ignores it so the applied/undo state survives editors that drop zero-width characters, and `parseResponse` removes it before reading a JSON verdict (#73).
+
 ### Changed
 - **Playground: release status as of 2026-11-30.** Chrome 158 Stable, 159 Beta, next Stable 159 on 2026-12-08 (Chromium Dash). Firefox 161, Beta 162, Nightly 163, ESR 153.8.0esr (product-details), in both playgrounds. The Prompt API `samplingMode` origin trial is extended to Chrome 165; Chrome Status still lists default-on in 160, but the Intent to Ship has no API owner approval yet (see #63). The Edge tab notes Edge 159's website origin trial for Prompt API `topK`/`temperature` (Edge Stable 158, Beta 159, Dev/Canary 160 rechecked).
 
