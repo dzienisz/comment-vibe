@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Firefox: built-in data collection consent; minimum Firefox 140.** `manifest.firefox.json` declares `data_collection_permissions` again: nothing required, and `personalCommunications` + `websiteContent` optional for Fast mode, which the popup now requests together with the provider's host permission. Without that consent the background treats Fast mode as not permitted and tone checks stay on-device, so Firefox users who already use Fast mode re-enable it once. `strict_min_version` moves from 134 to 140 (the key is unsupported below 140, which is why 1.2.1 removed it). Mozilla requires the key for new add-ons and will require it for updates of existing ones.
 
-### Changed
 - **Playground: release status as of 2026-11-30.** Chrome 158 Stable, 159 Beta, next Stable 159 on 2026-12-08 (Chromium Dash). Firefox 161, Beta 162, Nightly 163, ESR 153.8.0esr (product-details), in both playgrounds. The Prompt API `samplingMode` origin trial is extended to Chrome 165; Chrome Status still lists default-on in 160, but the Intent to Ship has no API owner approval yet (see #63). The Edge tab notes Edge 159's website origin trial for Prompt API `topK`/`temperature` (Edge Stable 158, Beta 159, Dev/Canary 160 rechecked).
 
 ## [1.13.1] - 2026-11-21
