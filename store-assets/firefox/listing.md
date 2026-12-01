@@ -47,11 +47,10 @@ All analysis happens locally with an on-device multilingual model (about 340 MB,
 ONE-TIME SETUP
 Because on-device AI in Firefox is still experimental, you turn it on yourself:
 • Open the Comment Vibe popup and click "Enable on-device AI" (this grants the optional trialML permission and downloads the model once).
-• On Firefox 134–139 you may also need to set browser.ml.enable and extensions.ml.enabled to true in about:config (on by default since Firefox 140).
 • If you blocked AI features in Settings → AI controls (Firefox 148+), allow them again: blocking also switches off the AI API add-ons use.
 
 REQUIREMENTS
-• Firefox 134 or later, on desktop.
+• Firefox 140 or later, on desktop.
 • Enough free disk/memory for the on-device model.
 
 GOOD TO KNOW
@@ -69,7 +68,7 @@ Comment Vibe is open source. The WebExtensions AI API it depends on is explicitl
 
 Comment Vibe does not collect or store any user data on its own servers (it has none). By default all text analysis runs locally in the browser via the on-device AI runtime and no comment text leaves the device. The optional "trialML" permission is used only to run the local model.
 
-Optional Fast mode (off by default): if the user turns on "Fast tone check in the cloud" in the popup and pastes their own SubQ or TypeSafe API key, the extension asks for the optional `https://api.subq.ai/*` or `https://api.typesafe.ai/*` permission and sends only the text being checked to that provider's API to classify its tone. The key is stored in the browser's local extension storage (never synced). Turning the setting off stops all requests.
+Optional Fast mode (off by default): if the user turns on "Fast tone check in the cloud" in the popup and pastes their own SubQ or TypeSafe API key, the extension asks for the optional `https://api.subq.ai/*` or `https://api.typesafe.ai/*` permission together with Firefox's optional data collection consent for "personal communications" and "website content" (declared in the manifest's `data_collection_permissions`; nothing is required at install), and sends only the text being checked to that provider's API to classify its tone. The key is stored in the browser's local extension storage (never synced). Turning the setting off stops all requests.
 
 ## Assets in this folder
 

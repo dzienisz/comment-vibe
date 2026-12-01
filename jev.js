@@ -51,6 +51,11 @@ const JEV_STORAGE = {
 };
 const JEV_SENTIMENTS = ['positive', 'neutral', 'negative', 'toxic'];
 
+// Firefox 140+ built-in data consent: Fast mode sends the draft comment the
+// user typed into a page, declared optional in manifest.firefox.json and
+// granted together with the provider's host permission.
+const JEV_DATA_COLLECTION = ['personalCommunications', 'websiteContent'];
+
 const JEV_QUESTIONS = {
   tone: {
     type: 'choice',
@@ -178,12 +183,31 @@ async function jevStoredKey(provider, api = jevExtApi()) {
   return typeof key === 'string' ? key : '';
 }
 
+// Only Firefox's consent system adds `data_collection` to getAll(); Chrome and
+// Edge reject queries that carry the key.
+async function jevPermissionQuery(provider = 'typesafe', api = jevExtApi()) {
+  const query = { origins: [jevProvider(provider).origin] };
+  const all = await Promise.resolve(api?.permissions?.getAll?.()).catch(() => null);
+  if (Array.isArray(all?.data_collection)) query.data_collection = JEV_DATA_COLLECTION;
+  return query;
+}
+
 async function jevPermitted(provider = 'typesafe', api = jevExtApi()) {
   try {
-    return !!await api?.permissions?.contains({ origins: [jevProvider(provider).origin] });
+    return !!await api?.permissions?.contains(await jevPermissionQuery(provider, api));
   } catch {
     return false;
   }
+}
+
+// A stored "on" without the permissions it needs (e.g. Firefox's new data
+// consent after an update, or a revoked host) would keep content scripts in
+// Fast mode's manual-check flow while every request is refused: turn it off.
+async function jevReconcile(api = jevExtApi()) {
+  const { enabled, provider } = await jevSettings(api);
+  if (!enabled || await jevPermitted(provider, api)) return false;
+  await Promise.resolve(api?.storage?.local?.set({ [JEV_STORAGE.enabled]: false })).catch(() => {});
+  return true;
 }
 
 function jevHost(provider) {
@@ -231,6 +255,7 @@ function handleJevMessage(message, fetchImpl) {
 // sendResponse + `return true` instead of returning the promise: Chrome only
 // recently started honouring promise-returning onMessage listeners.
 if (typeof chrome !== 'undefined' || typeof browser !== 'undefined') {
+  jevExtApi()?.runtime?.onInstalled?.addListener(() => { jevReconcile(); });
   jevExtApi()?.runtime?.onMessage?.addListener((message, sender, sendResponse) => {
     const pending = handleJevMessage(message);
     if (!pending) return undefined;
@@ -245,10 +270,12 @@ if (typeof module !== 'undefined' && module.exports) {
     handleJevMessage,
     jevAnalyze,
     jevErrorMessage,
+    jevReconcile,
     parseJevResponse,
     resolveJevProvider,
     JEV_PROVIDERS,
     JEV_ENDPOINT,
+    JEV_DATA_COLLECTION,
     JEV_ORIGIN,
     JEV_STORAGE,
   };

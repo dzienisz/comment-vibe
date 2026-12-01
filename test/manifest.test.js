@@ -28,3 +28,14 @@ test('manifest names fit their store limits', () => {
 test('Chrome and Firefox manifests use the same version', () => {
   assert.equal(chromeManifest.version, firefoxManifest.version);
 });
+
+test('Firefox manifest declares data collection consent matching Fast mode', () => {
+  const { JEV_DATA_COLLECTION } = require('../jev.js');
+  const gecko = firefoxManifest.browser_specific_settings.gecko;
+  assert.equal(gecko.strict_min_version, '140.0');
+  assert.deepEqual(gecko.data_collection_permissions, { required: ['none'], optional: JEV_DATA_COLLECTION });
+  const popupList = /const FAST_DATA_COLLECTION = (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(root, 'popup.js'), 'utf8'));
+  assert.ok(popupList, 'popup.js declares FAST_DATA_COLLECTION');
+  assert.deepEqual(JSON.parse(popupList[1].replace(/'/g, '"')), JEV_DATA_COLLECTION);
+  assert.equal('data_collection_permissions' in chromeManifest, false);
+});

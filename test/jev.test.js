@@ -8,8 +8,10 @@ const {
   handleJevMessage,
   jevAnalyze,
   jevErrorMessage,
+  jevReconcile,
   parseJevResponse,
   resolveJevProvider,
+  JEV_DATA_COLLECTION,
   JEV_ENDPOINT,
   JEV_ORIGIN,
   JEV_PROVIDERS,
@@ -257,4 +259,56 @@ test('cv-jev-test with provider subq uses the stored SubQ key', async () => {
   assert.equal(response.ok, true);
   assert.equal(calls[0].init.headers.Authorization, 'Bearer s1');
   assert.equal(calls[0].url, 'https://api.subq.ai/v1/systemone');
+});
+
+test('Firefox data consent: Fast mode sends nothing until data_collection is granted', async () => {
+  const asked = [];
+  let granted = [];
+  global.browser = {
+    runtime: { id: 'test-extension' },
+    storage: { local: { get: async defaults => ({ ...defaults, cvJevEnabled: true, cvJevProvider: 'typesafe', cvJevKey: 'tsk_test' }) } },
+    permissions: {
+      getAll: async () => ({ origins: [JEV_PROVIDERS.typesafe.origin], data_collection: granted }),
+      contains: async query => {
+        asked.push(query);
+        return (query.data_collection || []).every(d => granted.includes(d));
+      },
+    },
+  };
+  const { calls, fetchImpl } = fakeFetch(() => okResponse(answer('neutral', { neutral: 0.9 })));
+
+  const refused = await handleJevMessage({ type: 'cv-jev-analyze', text: 'hi' }, fetchImpl);
+  assert.equal(refused.ok, false);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(asked[0], { origins: [JEV_PROVIDERS.typesafe.origin], data_collection: JEV_DATA_COLLECTION });
+
+  granted = [...JEV_DATA_COLLECTION];
+  assert.equal((await handleJevMessage({ type: 'cv-jev-analyze', text: 'hi' }, fetchImpl)).ok, true);
+  assert.equal(calls.length, 1);
+});
+
+test('Chrome permission queries never carry data_collection', async () => {
+  const asked = stubChrome();
+  const { fetchImpl } = fakeFetch(() => okResponse(answer('neutral', { neutral: 0.9 })));
+  await handleJevMessage({ type: 'cv-jev-analyze', text: 'hi' }, fetchImpl);
+  assert.ok(asked.length > 0);
+  for (const query of asked) assert.equal('data_collection' in query, false);
+});
+
+test('jevReconcile turns Fast mode off when its permissions are missing', async () => {
+  const writes = [];
+  const api = granted => ({
+    storage: { local: {
+      get: async defaults => ({ ...defaults, cvJevEnabled: true, cvJevProvider: 'typesafe', cvJevKey: 'tsk_test' }),
+      set: async update => { writes.push(update); },
+    } },
+    permissions: {
+      getAll: async () => ({ origins: [], data_collection: [] }),
+      contains: async () => granted,
+    },
+  });
+  assert.equal(await jevReconcile(api(true)), false);
+  assert.deepEqual(writes, []);
+  assert.equal(await jevReconcile(api(false)), true);
+  assert.deepEqual(writes, [{ cvJevEnabled: false }]);
 });

@@ -40,7 +40,8 @@ Full manual testing on Chrome requires:
 - On Chrome 152+, _On-device AI_ on in `chrome://settings/ai` (146–151: `chrome://settings/system`). When it is off, `availability()` returns `unavailable`. Stable defaults it on; Beta/Dev/Canary 157+ default it off in a fresh profile
 
 Full manual testing on Firefox requires:
-- Firefox 134+ (on 134–139, set `browser.ml.enable` and `extensions.ml.enabled` to `true` in `about:config`; on by default since 140)
+- Firefox 140+ (the add-on's `strict_min_version`, required by `data_collection_permissions`; `browser.ml.enable` and `extensions.ml.enabled` are on by default)
+- Fast mode on Firefox also asks for the optional `personalCommunications` and `websiteContent` data collection (`JEV_DATA_COLLECTION` in `jev.js`, `FAST_DATA_COLLECTION` in `popup.js`, same list as the manifest) together with the provider host; without both, `jevPermitted()` is false and analysis stays on-device
 - AI features allowed in Settings → AI controls (Firefox 148+): blocking them sets `extensions.ml.enabled` to `false`, and `browser.trial.ml` then rejects with "Trial ML API is disabled"
 - Package the Firefox zip (below) and load it via `about:debugging` → "Load Temporary Add-on"
 - Click "Enable on-device AI" in the popup (grants `trialML`, downloads the classifier once)
