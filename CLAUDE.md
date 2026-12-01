@@ -120,6 +120,10 @@ flag turns it on); orgs can disable the model
 (`GenAILocalFoundationalModelSettings`, `ComponentUpdatesEnabled`). On a
 Linux VM without a GPU ("GPU blocked" in on-device-internals) `availability()`
 did not settle within 20 s — keep the timeouts.
+Since Edge 158 Prompt API output (not `responseConstraint` JSON) can contain
+Microsoft's invisible AI watermark `U+200B U+034F U+2060 U+200B`
+(`EDGE_AI_WATERMARK` in `content.js`). Rewrites keep it on purpose; code that
+compares or unwraps model text must ignore it rather than strip it.
 Edge also has the Decisions API: `DecisionModel` behind the _Decisions API_
 flag (`#edge-decisions-api`, present in Stable 158 although Microsoft
 documents it for Canary), same shape as Chrome's, so the fast path needs no
