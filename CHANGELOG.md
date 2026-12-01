@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Edge: rewrites with Microsoft's AI watermark.** Since Edge 158 Prompt API text can carry the invisible sequence U+200B U+034F U+2060 U+200B. Rewrites keep it (it is Microsoft's AI-generated disclosure), but `cleanRewriteOutput` now strips wrapping quotes and code fences even when a watermark sits outside them, `normalizeAppliedText` ignores it so the applied/undo state survives editors that drop zero-width characters, and `parseResponse` removes it between JSON tokens before reading a verdict while keeping it inside string values such as the suggestion (#73).
+
 ### Changed
 - **Firefox: built-in data collection consent; minimum Firefox 140.** `manifest.firefox.json` declares `data_collection_permissions` again: nothing required, and `personalCommunications` + `websiteContent` optional for Fast mode, which the popup now requests together with the provider's host permission. Without that consent the background treats Fast mode as not permitted and tone checks stay on-device, so Firefox users who already use Fast mode re-enable it once. `strict_min_version` moves from 134 to 140 (the key is unsupported below 140, which is why 1.2.1 removed it). Mozilla requires the key for new add-ons and will require it for updates of existing ones.
 - **Playground: release status as of 2026-11-30.** Chrome 158 Stable, 159 Beta, next Stable 159 on 2026-12-08 (Chromium Dash). Firefox 161, Beta 162, Nightly 163, ESR 153.8.0esr (product-details), in both playgrounds. The Prompt API `samplingMode` origin trial is extended to Chrome 165; Chrome Status still lists default-on in 160, but the Intent to Ship has no API owner approval yet (see #63). The Edge tab notes Edge 159's website origin trial for Prompt API `topK`/`temperature` (Edge Stable 158, Beta 159, Dev/Canary 160 rechecked).

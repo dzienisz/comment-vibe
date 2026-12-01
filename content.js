@@ -283,9 +283,40 @@ function languageName(code) {
   }
 }
 
+// Edge 158+ marks Prompt API text as AI-generated with this invisible sequence
+// (zero or more copies, anywhere). Rewrites keep it; it only must not hide the
+// wrapping quotes/fences or break the "still the applied rewrite?" comparison.
+const EDGE_AI_WATERMARK = '\u200B\u034F\u2060\u200B';
+const AI_WATERMARK_CHARS = /[\u200B\u034F\u2060]/g;
+
+function splitWatermarkEdges(text) {
+  let head = '';
+  let tail = '';
+  let core = text.trim();
+  while (core.startsWith(EDGE_AI_WATERMARK)) {
+    head += EDGE_AI_WATERMARK;
+    core = core.slice(EDGE_AI_WATERMARK.length).trim();
+  }
+  while (core.endsWith(EDGE_AI_WATERMARK)) {
+    tail += EDGE_AI_WATERMARK;
+    core = core.slice(0, -EDGE_AI_WATERMARK.length).trim();
+  }
+  return { head, core, tail };
+}
+
 function cleanRewriteOutput(raw) {
-  let text = typeof raw === 'string' ? raw.trim() : '';
-  text = text.replace(/^```(?:[a-zA-Z0-9_-]+)?\s*\n?([\s\S]*?)\n?```\s*$/, '$1').trim();
+  let { head, core: text, tail } = splitWatermarkEdges(typeof raw === 'string' ? raw : '');
+  const peel = () => {
+    const edges = splitWatermarkEdges(text);
+    head += edges.head;
+    tail = edges.tail + tail;
+    text = edges.core;
+  };
+  text = text.replace(/^```([\w\u200B\u034F\u2060-]+)?\s*\n?([\s\S]*?)\n?```\s*$/, (_, tag = '', body) => {
+    if (tag.includes(EDGE_AI_WATERMARK)) head += EDGE_AI_WATERMARK;
+    return body;
+  });
+  peel();
   const quotePairs = [
     ['"""', '"""'],
     ['“', '”'],
@@ -298,7 +329,8 @@ function cleanRewriteOutput(raw) {
       break;
     }
   }
-  return text.trim();
+  peel();
+  return text.replace(AI_WATERMARK_CHARS, '').trim() ? head + text + tail : '';
 }
 
 async function constructRewriteSession() {
@@ -1036,11 +1068,47 @@ async function streamPrompt(session, messages, onEarlySentiment, signal, usesCon
   return raw;
 }
 
+// Drops watermark copies between JSON tokens but keeps them inside string
+// values: a suggestion is AI text the user may apply.
+function stripWatermarkOutsideStrings(raw) {
+  let out = '';
+  let inString = false;
+  for (let i = 0; i < raw.length; i++) {
+    if (!inString && raw.startsWith(EDGE_AI_WATERMARK, i)) {
+      i += EDGE_AI_WATERMARK.length - 1;
+      continue;
+    }
+    const c = raw[i];
+    if (inString && c === '\\') {
+      out += c + (raw[i + 1] ?? '');
+      i++;
+      continue;
+    }
+    if (c === '"') inString = !inString;
+    out += c;
+  }
+  return out;
+}
+
+// Keys and the sentiment enum are matched exactly, so they lose the watermark;
+// free-text values (reason, suggestion) keep it.
+function unmarkVerdict(obj) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return obj;
+  const out = {};
+  for (const [key, value] of Object.entries(obj)) {
+    const k = key.replace(AI_WATERMARK_CHARS, '');
+    out[k] = k === 'sentiment' && typeof value === 'string' ? value.replace(AI_WATERMARK_CHARS, '') : value;
+  }
+  return out;
+}
+
 function parseResponse(raw) {
-  try { return JSON.parse(raw.trim()); } catch {}
-  const m = raw.match(/\{[\s\S]*?\}/);
-  if (m) { try { return JSON.parse(m[0]); } catch {} }
-  const l = raw.toLowerCase();
+  raw = String(raw ?? '');
+  const json = stripWatermarkOutsideStrings(raw);
+  try { return unmarkVerdict(JSON.parse(json.trim())); } catch {}
+  const m = json.match(/\{[\s\S]*?\}/);
+  if (m) { try { return unmarkVerdict(JSON.parse(m[0])); } catch {} }
+  const l = raw.replace(AI_WATERMARK_CHARS, '').toLowerCase();
   const PROFANITY = /\b(fuck|shit|damn|ass|bastard|bitch|crap|piss|dick|cunt)\b/;
   if (PROFANITY.test(l) || l.includes('toxic') || l.includes('hateful')) return { sentiment: 'toxic' };
   if (l.includes('negative') || l.includes('harsh') || l.includes('rude'))  return { sentiment: 'negative' };
@@ -1562,7 +1630,7 @@ const tracked = new WeakMap();
 // applied (e.g. spaces → NBSP), so "is this still the applied rewrite?" is
 // compared on whitespace-collapsed forms.
 function normalizeAppliedText(text) {
-  return String(text ?? '').trim().replace(/\s+/g, ' ');
+  return String(text ?? '').replace(AI_WATERMARK_CHARS, '').trim().replace(/\s+/g, ' ');
 }
 
 function getText(el) {
@@ -2183,6 +2251,8 @@ if (typeof document !== 'undefined') {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    EDGE_AI_WATERMARK,
+    normalizeAppliedText,
     analyzeText,
     analyzeViaBackground,
     analyzeViaDecisions,
