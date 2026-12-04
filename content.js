@@ -2153,19 +2153,53 @@ function attachToInput(el) {
 
     const controller = new AbortController();
     state.draftAbort = controller;
-    const timer = setTimeout(() => controller.abort(), ANALYSIS_TIMEOUT_MS);
+    let timer = null;
+    let timedOut = false;
     const finish = () => {
-      clearTimeout(timer);
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
       if (state.draftAbort !== controller) return;
       state.draftAbort = null;
       chips.querySelectorAll('.cv-tooltip-chip').forEach(button => { button.disabled = false; });
     };
+    const localModelStatus = async () => {
+      if (typeof LanguageModel !== 'undefined') {
+        const avail = await availabilityWithTimeout(LanguageModel.availability());
+        if (avail === 'unavailable') return 'unavailable';
+        return avail === 'available' ? 'available' : 'downloading';
+      }
+      if (typeof window !== 'undefined' && window.ai?.languageModel) {
+        const { available } = await window.ai.languageModel.capabilities();
+        if (available === 'no') return 'unavailable';
+        return available === 'readily' ? 'available' : 'downloading';
+      }
+      return 'unavailable';
+    };
 
-    detectLanguage(postText).then(lang => {
-      if (controller.signal.aborted) return '';
-      return draftReply(postText, mode, lang, controller.signal);
+    localModelStatus().then(status => {
+      if (controller.signal.aborted) return null;
+      if (status === 'unavailable') throw new Error('unavailable');
+      if (status !== 'available') {
+        pending.innerHTML = '<span class="cv-spinner"></span> Preparing on-device AI model (one-time download)…';
+        placeTooltip(tooltip, badge);
+      }
+      const timeoutMs = status === 'available' ? ANALYSIS_TIMEOUT_MS : MODEL_DOWNLOAD_TIMEOUT_MS;
+      timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+        pending.replaceChildren();
+        pending.textContent = 'Timed out — try again.';
+        finish();
+        placeTooltip(tooltip, badge);
+      }, timeoutMs);
+      return detectLanguage(postText).then(lang => {
+        if (controller.signal.aborted) return '';
+        return draftReply(postText, mode, lang, controller.signal);
+      });
     }).then(text => {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || text === null) return;
       pending.replaceChildren();
       if (!text) {
         pending.textContent = 'Couldn’t draft a reply — try again.';
@@ -2206,7 +2240,9 @@ function attachToInput(el) {
         }).catch(() => {});
       });
     }).catch(error => {
+      if (timedOut) return;
       if (error?.name === 'AbortError' || controller.signal.aborted) return;
+      pending.replaceChildren();
       pending.textContent = error?.message === 'unavailable' || error?.message === 'Chrome AI not found'
         ? REWRITE_LOCAL_AI_NOTE
         : 'Couldn’t draft a reply — try again.';

@@ -2300,3 +2300,47 @@ test('focusing an empty LinkedIn reply box shows Draft reply badge, generates a 
     delete global.location;
   }
 });
+
+test('first-run model download uses download timeout and shows an error instead of stalling on timeout', async () => {
+  const realSet = global.setTimeout;
+  const realClear = global.clearTimeout;
+  let scheduledMs = null;
+  let fireTimeout = null;
+  global.setTimeout = (fn, ms, ...rest) => {
+    if (ms >= 30_000) {
+      scheduledMs = ms;
+      fireTimeout = fn;
+      return 999999;
+    }
+    return realSet(fn, ms, ...rest);
+  };
+  global.clearTimeout = handle => { if (handle !== 999999) realClear(handle); };
+  global.LanguageModel = {
+    availability: async () => 'downloadable',
+    create: () => new Promise(() => {}),
+  };
+  global.location = { hostname: 'www.linkedin.com', pathname: '/feed/' };
+  applySettings([], true, 'auto');
+
+  const { el, state } = attachFakeField();
+  el.closest = sel => (sel === '[data-cv-post]' ? { getAttribute: () => 'A post long enough to trigger draft reply generation.' } : null);
+  try {
+    el.dispatchEvent({ type: 'focus' });
+    state.badge.dispatchEvent({ type: 'click', stopPropagation() {} });
+    const chips = state.tooltip.querySelectorAll('.cv-tooltip-chip');
+    chips[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise(resolve => realSet(resolve, 20));
+
+    assert.equal(scheduledMs, 300_000);
+    assert.match(state.tooltip.querySelector('.cv-tooltip-rewrite-text').innerHTML, /Preparing on-device AI model/);
+
+    fireTimeout();
+    assert.equal(state.tooltip.querySelector('.cv-tooltip-rewrite-text').textContent, 'Timed out — try again.');
+    assert.equal(chips[0].disabled, false);
+  } finally {
+    state.cleanup();
+    delete global.location;
+    global.setTimeout = realSet;
+    global.clearTimeout = realClear;
+  }
+});
