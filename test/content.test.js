@@ -2177,7 +2177,12 @@ test('extractPostContext reads X reply dialog and status page tweets, ignores ho
 
   global.location = { hostname: 'x.com', pathname: '/alice/status/123456' };
   try {
-    const column = { querySelector: sel => (sel.includes('tweetText') ? tweetNode : null) };
+    const ancestorTweet = { textContent: 'Earlier thread post above the focal tweet.', compareDocumentPosition: () => 4 };
+    const focalTweet = { textContent: tweetNode.textContent, compareDocumentPosition: () => 4 };
+    const replyBelow = { textContent: 'Existing reply rendered below the reply box.', compareDocumentPosition: () => 2 };
+    const column = {
+      querySelectorAll: sel => (sel.includes('tweetText') ? [ancestorTweet, focalTweet, replyBelow] : []),
+    };
     const statusInput = { closest: sel => (sel.includes('primaryColumn') ? column : null) };
     assert.equal(extractPostContext(statusInput, 'x.com'), tweetNode.textContent);
 

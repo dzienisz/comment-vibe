@@ -484,8 +484,22 @@ function extractPostContext(el, host = currentHost()) {
         raw = readPostNodeText(tweet, el);
       } else if (typeof location !== 'undefined' && /\/status\//.test(location.pathname || '')) {
         const root = el.closest('[data-testid="primaryColumn"], main') || (typeof document !== 'undefined' ? document : null);
-        const tweet = root?.querySelector?.('article[data-testid="tweet"] [data-testid="tweetText"]');
-        raw = readPostNodeText(tweet, el);
+        const tweets = root?.querySelectorAll?.('article[data-testid="tweet"] [data-testid="tweetText"]');
+        if (tweets && tweets.length) {
+          let chosen = null;
+          for (const node of tweets) {
+            if (typeof node.compareDocumentPosition === 'function') {
+              // 4 === Node.DOCUMENT_POSITION_FOLLOWING: node precedes el
+              if (node.compareDocumentPosition(el) & 4) chosen = node;
+            } else {
+              chosen = node;
+            }
+          }
+          raw = readPostNodeText(chosen, el);
+        } else {
+          const tweet = root?.querySelector?.('article[data-testid="tweet"] [data-testid="tweetText"]');
+          raw = readPostNodeText(tweet, el);
+        }
       }
     }
   }
