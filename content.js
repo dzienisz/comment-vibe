@@ -574,6 +574,10 @@ async function getDraftSession() {
   draftSessionCreation = creation;
   try {
     const created = await creation;
+    if (draftSessionCreation !== creation) {
+      created.session.destroy?.();
+      return created;
+    }
     if (created.cloneCapable) {
       draftSession = created;
       draftLastUsedAt = Date.now();
@@ -2188,6 +2192,7 @@ function attachToInput(el) {
       const timeoutMs = status === 'available' ? ANALYSIS_TIMEOUT_MS : MODEL_DOWNLOAD_TIMEOUT_MS;
       timer = setTimeout(() => {
         timedOut = true;
+        draftSessionCreation = null;
         controller.abort();
         pending.replaceChildren();
         pending.textContent = 'Timed out — try again.';

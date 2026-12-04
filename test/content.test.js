@@ -2315,9 +2315,19 @@ test('first-run model download uses download timeout and shows an error instead 
     return realSet(fn, ms, ...rest);
   };
   global.clearTimeout = handle => { if (handle !== 999999) realClear(handle); };
+  let draftCreateCalls = 0;
   global.LanguageModel = {
-    availability: async () => 'downloadable',
-    create: () => new Promise(() => {}),
+    availability: async () => (draftCreateCalls === 0 ? 'downloadable' : 'available'),
+    create: options => {
+      const isDraft = options?.initialPrompts?.[0]?.content?.includes('reply comments');
+      if (!isDraft) return new Promise(() => {});
+      draftCreateCalls += 1;
+      if (draftCreateCalls === 1) return new Promise(() => {});
+      return Promise.resolve({
+        clone: async () => ({ prompt: async () => 'Recovered draft reply.', destroy() {} }),
+        destroy() {},
+      });
+    },
   };
   global.location = { hostname: 'www.linkedin.com', pathname: '/feed/' };
   applySettings([], true, 'auto');
@@ -2337,6 +2347,12 @@ test('first-run model download uses download timeout and shows an error instead 
     fireTimeout();
     assert.equal(state.tooltip.querySelector('.cv-tooltip-rewrite-text').textContent, 'Timed out — try again.');
     assert.equal(chips[0].disabled, false);
+
+    // Retry after timeout starts a fresh session instead of reusing the stalled one
+    chips[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise(resolve => realSet(resolve, 20));
+    assert.equal(draftCreateCalls, 2);
+    assert.equal(state.tooltip.querySelector('.cv-tooltip-rewrite-text').textContent, 'Recovered draft reply.');
   } finally {
     state.cleanup();
     delete global.location;
