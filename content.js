@@ -79,6 +79,30 @@ const REWRITE_MODES = {
 
 const REWRITE_LOCAL_AI_NOTE = 'Rewriting needs on-device AI, which isn’t available in this browser.';
 
+const DRAFT_CONTEXT_MIN = 10;
+const DRAFT_CONTEXT_MAX = 800;
+const DRAFT_POST_PREVIEW_MAX = 140;
+
+const DRAFT_HOSTS = new Set(['linkedin.com', 'x.com', 'twitter.com']);
+
+const DRAFT_SYSTEM_PROMPT = `You write short, natural reply comments to a social-media post.
+Return only the comment text — no quotes, no preamble, no labels, no hashtags, no emojis.
+Never start with filler praise like "Great post!", "Thanks for sharing!", "Game changer!", "This resonates!", or "Couldn't agree more!".
+Sound like a thoughtful human peer. Reference one specific detail from the post.
+Always write in the language named in the instruction — never translate.
+Keep it 1–2 concise sentences.`;
+
+const DRAFT_MODES = {
+  thoughtful: { label: 'Thoughtful',     resultLabel: 'Thoughtful reply',
+                instruction: 'Add a brief, thoughtful observation building on a specific point in the post.' },
+  question:   { label: 'Ask a question', resultLabel: 'Question reply',
+                instruction: 'Ask one specific, curious follow-up question about a detail in the post.' },
+  supportive: { label: 'Supportive',     resultLabel: 'Supportive reply',
+                instruction: 'Write a warm, supportive reply acknowledging a specific win or effort in the post.' },
+  casual:     { label: 'Short & casual', resultLabel: 'Short reply',
+                instruction: 'Write one punchy, casual 1-sentence reply.' },
+};
+
 const LANGUAGE_OPTIONS = {
   expectedInputs:  [{ type: 'text', languages: ['en'] }],
   expectedOutputs: [{ type: 'text', languages: ['en'] }],
@@ -122,6 +146,9 @@ let lastUsedAt = 0;
 let rewriteSession = null;
 let rewriteSessionCreation = null;
 let rewriteLastUsedAt = 0;
+let draftSession = null;
+let draftSessionCreation = null;
+let draftLastUsedAt = 0;
 // true when the few-shot examples are baked into the session via initialPrompts
 // (they then survive clone() and don't need re-sending with every prompt)
 
@@ -253,12 +280,16 @@ async function getSession() {
 function resetSessionState() {
   reusableSession?.session.destroy?.();
   rewriteSession?.session.destroy?.();
+  draftSession?.session.destroy?.();
   reusableSession = null;
   sessionCreation = null;
   lastUsedAt = 0;
   rewriteSession = null;
   rewriteSessionCreation = null;
   rewriteLastUsedAt = 0;
+  draftSession = null;
+  draftSessionCreation = null;
+  draftLastUsedAt = 0;
   unavailableNoticed = false;
   resetDecisionState();
 }
@@ -403,6 +434,148 @@ async function rewriteText(text, mode, lang, signal) {
   const session = acquired.cloneCapable ? await acquired.session.clone() : acquired.session;
   try {
     const raw = await callPrompt(session, 'prompt', buildRewriteMessages(text, mode, lang), signal);
+    return cleanRewriteOutput(raw);
+  } finally {
+    session.destroy?.();
+  }
+}
+
+function isDraftHost(host = currentHost()) {
+  const normalized = normalizeHost(host);
+  if (!normalized) return false;
+  for (const domain of DRAFT_HOSTS) {
+    if (normalized === domain || normalized.endsWith(`.${domain}`)) return true;
+  }
+  return false;
+}
+
+function readPostNodeText(node, inputEl) {
+  if (!node || node === inputEl || node.contains?.(inputEl)) return '';
+  return (node.innerText || node.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+function extractPostContext(el, host = currentHost()) {
+  if (!el || typeof el.closest !== 'function') return '';
+  let raw = '';
+  const explicit = el.closest('[data-cv-post]');
+  if (explicit) {
+    const attr = explicit.getAttribute?.('data-cv-post') || '';
+    const body = explicit.querySelector?.('[data-cv-post-text]');
+    raw = (body ? readPostNodeText(body, el) : '') || attr.replace(/\s+/g, ' ').trim();
+  } else if (isDraftHost(host)) {
+    const normalized = normalizeHost(host);
+    if (normalized === 'linkedin.com' || normalized.endsWith('.linkedin.com')) {
+      const comment = el.closest('.comments-comment-item, .comments-comment-entity');
+      if (comment) {
+        const node = comment.querySelector('.comments-comment-item__main-content, .comments-comment-entity__content, .update-components-text');
+        raw = readPostNodeText(node, el);
+      }
+      if (!raw) {
+        const post = el.closest('.feed-shared-update-v2, [data-urn], article, .occludable-update, [role="article"]');
+        if (post) {
+          const node = post.querySelector('.update-components-text, .feed-shared-update-v2__description, .feed-shared-text, [data-test-id="main-feed-activity-card__commentary"]');
+          raw = readPostNodeText(node, el);
+        }
+      }
+    } else {
+      const dialog = el.closest('[role="dialog"]');
+      if (dialog) {
+        const tweet = dialog.querySelector('[data-testid="tweetText"]');
+        raw = readPostNodeText(tweet, el);
+      } else if (typeof location !== 'undefined' && /\/status\//.test(location.pathname || '')) {
+        const root = el.closest('[data-testid="primaryColumn"], main') || (typeof document !== 'undefined' ? document : null);
+        const tweet = root?.querySelector?.('article[data-testid="tweet"] [data-testid="tweetText"]');
+        raw = readPostNodeText(tweet, el);
+      }
+    }
+  }
+  const cleaned = raw.replace(/\s+/g, ' ').trim();
+  if (cleaned.length < DRAFT_CONTEXT_MIN) return '';
+  return cleaned.length > DRAFT_CONTEXT_MAX ? `${cleaned.slice(0, DRAFT_CONTEXT_MAX - 1)}…` : cleaned;
+}
+
+function buildDraftMessages(postText, mode, lang) {
+  const draftMode = DRAFT_MODES[mode];
+  if (!draftMode) throw new Error(`Unknown draft mode: ${mode}`);
+  const languageLine = lang
+    ? `Write in ${languageName(lang)}.`
+    : 'Write in the same language as the post.';
+  return [{
+    role: 'user',
+    content: `Instruction: ${draftMode.instruction}\n${languageLine}\n\nPost:\n"""\n${postText}\n"""`,
+  }];
+}
+
+async function constructDraftSession() {
+  if (typeof LanguageModel !== 'undefined') {
+    const avail = await availabilityWithTimeout(LanguageModel.availability());
+    if (avail === 'unavailable') throw new Error('unavailable');
+    const initialPrompts = [{ role: 'system', content: DRAFT_SYSTEM_PROMPT }];
+    const combos = [
+      { initialPrompts, ...LANGUAGE_OPTIONS },
+      { initialPrompts },
+      { systemPrompt: DRAFT_SYSTEM_PROMPT },
+    ];
+    let lastError;
+    for (const options of combos) {
+      try {
+        return sessionMetadata(await LanguageModel.create(options), false, false);
+      } catch (error) {
+        if (!supportsReducedOptionsRetry(error)) throw error;
+        lastError = error;
+      }
+    }
+    throw lastError;
+  }
+  if (typeof window !== 'undefined' && window.ai?.languageModel) {
+    const { available } = await window.ai.languageModel.capabilities();
+    if (available === 'no') throw new Error('unavailable');
+    return sessionMetadata(await window.ai.languageModel.create({ systemPrompt: DRAFT_SYSTEM_PROMPT }), false, false);
+  }
+  throw new Error('Chrome AI not found');
+}
+
+function expireReusableDraftSession(now = Date.now()) {
+  if (!draftSession || now - draftLastUsedAt <= SESSION_TTL) return;
+  draftSession.session.destroy?.();
+  draftSession = null;
+  draftLastUsedAt = 0;
+}
+
+async function getDraftSession() {
+  expireReusableDraftSession();
+  if (draftSession) {
+    draftLastUsedAt = Date.now();
+    return draftSession;
+  }
+  if (draftSessionCreation) {
+    const pending = await draftSessionCreation;
+    if (pending.cloneCapable) {
+      draftLastUsedAt = Date.now();
+      return pending;
+    }
+    return constructDraftSession();
+  }
+  const creation = constructDraftSession();
+  draftSessionCreation = creation;
+  try {
+    const created = await creation;
+    if (created.cloneCapable) {
+      draftSession = created;
+      draftLastUsedAt = Date.now();
+    }
+    return created;
+  } finally {
+    if (draftSessionCreation === creation) draftSessionCreation = null;
+  }
+}
+
+async function draftReply(postText, mode, lang, signal) {
+  if (isFirefoxMLContext()) throw new Error('draft unavailable');
+  const acquired = await getDraftSession();
+  const session = acquired.cloneCapable ? await acquired.session.clone() : acquired.session;
+  try {
+    const raw = await callPrompt(session, 'prompt', buildDraftMessages(postText, mode, lang), signal);
     return cleanRewriteOutput(raw);
   } finally {
     session.destroy?.();
@@ -1253,7 +1426,7 @@ function escHtml(str = '') {
 
 // ── Badge & tooltip rendering ─────────────────────────────────────────────────
 
-function createUI({ onIdleActivate } = {}) {
+function createUI({ onIdleActivate, onDraftActivate } = {}) {
   const badge = document.createElement('div');
   badge.className = 'cv-badge';
   badge.setAttribute('role', 'button');
@@ -1283,6 +1456,10 @@ function createUI({ onIdleActivate } = {}) {
     e.stopPropagation();
     if (badge.classList.contains('cv-badge--idle')) {
       onIdleActivate?.();
+      return;
+    }
+    if (badge.classList.contains('cv-badge--draft')) {
+      onDraftActivate?.();
       return;
     }
     if (activeTooltip && activeTooltip !== tooltip) dismissActiveTooltip();
@@ -1583,6 +1760,49 @@ function renderApplied(badge, tooltip, actions = {}) {
   }
 }
 
+function buildDraftChips(onDraft) {
+  const tools = document.createElement('div');
+  tools.className = 'cv-tooltip-tools cv-tooltip-draft-tools';
+  const toolsLabel = document.createElement('span');
+  toolsLabel.className = 'cv-tooltip-tools-label';
+  toolsLabel.textContent = 'Pick a reply style';
+  const chips = document.createElement('div');
+  chips.className = 'cv-tooltip-chips';
+  for (const [mode, cfg] of Object.entries(DRAFT_MODES)) {
+    const chip = document.createElement('button');
+    chip.className = 'cv-tooltip-chip';
+    chip.type = 'button';
+    chip.dataset.draftMode = mode;
+    chip.textContent = cfg.label;
+    chip.addEventListener('click', e => {
+      e.stopPropagation();
+      onDraft(mode, chip, chips);
+    });
+    chips.appendChild(chip);
+  }
+  tools.append(toolsLabel, chips);
+  return tools;
+}
+
+function renderDraftTooltip(tooltip, postText, { onDraft, onHideSite } = {}) {
+  tooltip.className = 'cv-tooltip cv-tooltip--draft';
+  tooltip.replaceChildren();
+  tooltip.appendChild(buildTooltipHeader({
+    emoji: '✦',
+    kicker: 'Comment Vibe · On-device AI',
+    title: 'Draft a reply',
+    tooltip,
+  }));
+  const snippet = document.createElement('p');
+  snippet.className = 'cv-tooltip-draft-context';
+  snippet.textContent = postText.length > DRAFT_POST_PREVIEW_MAX
+    ? `“${postText.slice(0, DRAFT_POST_PREVIEW_MAX - 1)}…”`
+    : `“${postText}”`;
+  tooltip.appendChild(snippet);
+  tooltip.appendChild(buildDraftChips(onDraft));
+  tooltip.appendChild(buildTooltipFooter('On-device AI · never posts for you', onHideSite));
+}
+
 function renderNotice(badge, tooltip, {
   emoji, label, body, linkText, linkHref,
   onHideSite,
@@ -1690,6 +1910,8 @@ function beginInputChange(state, text, force = false) {
   const requestId = invalidateRequest(state);
   state.rewriteAbort?.abort();
   state.rewriteAbort = null;
+  state.draftAbort?.abort();
+  state.draftAbort = null;
   state.rewrites?.clear();
   state.lastText = text;
   return requestId;
@@ -1703,9 +1925,13 @@ function attachToInput(el) {
   if (tracked.has(el)) return;
 
   let runNow;
-  const { badge, tooltip } = createUI({ onIdleActivate: () => runNow?.() });
+  let openDraftUI;
+  const { badge, tooltip } = createUI({
+    onIdleActivate: () => runNow?.(),
+    onDraftActivate: () => openDraftUI?.(),
+  });
   const state = {
-    badge, tooltip, debounceTimer: null, abortController: null, rewriteAbort: null,
+    badge, tooltip, debounceTimer: null, abortController: null, rewriteAbort: null, draftAbort: null,
     lastText: '', lastLang: null, lastResult: null, rewrites: new Map(),
     actionPanelSource: null, undoText: null, applying: false, openOnResult: false,
     appliedText: null, requestId: 0, skipCacheOnce: false,
@@ -1871,6 +2097,127 @@ function attachToInput(el) {
     onHideSite: () => disableSite(location.hostname),
   };
 
+  const showDraftBadge = () => {
+    if (siteDisabled() || !hasLocalPromptApi() || isFirefoxMLContext()) return false;
+    if (!extractPostContext(el)) return false;
+    badge.className = 'cv-badge cv-badge--draft';
+    badge.replaceChildren();
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '✦';
+    const label = document.createElement('span');
+    label.textContent = 'Draft reply';
+    badge.append(icon, label);
+    badge.setAttribute('aria-label', 'Draft a reply with on-device AI');
+    sp(badge, 'display', 'inline-flex');
+    sp(badge, 'background', '#f5f4fe');
+    sp(badge, 'color', '#4b45b8');
+    sp(badge, 'border', '1px solid #d7d5f7');
+    placeBadge(badge, el);
+    return true;
+  };
+
+  const runDraftMode = (postText, mode, chip, chips) => {
+    state.draftAbort?.abort();
+    chips.querySelectorAll('.cv-tooltip-chip').forEach(button => {
+      button.disabled = true;
+      button.classList.toggle('cv-tooltip-chip--active', button === chip);
+    });
+    tooltip.querySelector('.cv-tooltip-draft-result')?.remove();
+    const panel = document.createElement('div');
+    panel.className = 'cv-tooltip-rewrite cv-tooltip-draft-result';
+    const label = document.createElement('span');
+    label.className = 'cv-tooltip-rewrite-label';
+    label.textContent = DRAFT_MODES[mode].resultLabel;
+    const pending = document.createElement('div');
+    pending.className = 'cv-tooltip-rewrite-text';
+    pending.innerHTML = '<span class="cv-spinner"></span> Drafting…';
+    panel.append(label, pending);
+    const footer = tooltip.querySelector('.cv-tooltip-footer');
+    if (footer) tooltip.insertBefore(panel, footer); else tooltip.appendChild(panel);
+    placeTooltip(tooltip, badge);
+
+    const controller = new AbortController();
+    state.draftAbort = controller;
+    const timer = setTimeout(() => controller.abort(), ANALYSIS_TIMEOUT_MS);
+    const finish = () => {
+      clearTimeout(timer);
+      if (state.draftAbort !== controller) return;
+      state.draftAbort = null;
+      chips.querySelectorAll('.cv-tooltip-chip').forEach(button => { button.disabled = false; });
+    };
+
+    detectLanguage(postText).then(lang => {
+      if (controller.signal.aborted) return '';
+      return draftReply(postText, mode, lang, controller.signal);
+    }).then(text => {
+      if (controller.signal.aborted) return;
+      pending.replaceChildren();
+      if (!text) {
+        pending.textContent = 'Couldn’t draft a reply — try again.';
+        return;
+      }
+      pending.textContent = text;
+      const actionsRow = document.createElement('div');
+      actionsRow.className = 'cv-tooltip-actions';
+      const applyBtn = document.createElement('button');
+      applyBtn.className = 'cv-tooltip-apply';
+      applyBtn.type = 'button';
+      applyBtn.textContent = 'Use this';
+      const retryBtn = document.createElement('button');
+      retryBtn.className = 'cv-tooltip-copy';
+      retryBtn.type = 'button';
+      retryBtn.textContent = 'Try again';
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'cv-tooltip-copy';
+      copyBtn.type = 'button';
+      copyBtn.textContent = 'Copy';
+      actionsRow.append(applyBtn, retryBtn, copyBtn);
+      panel.appendChild(actionsRow);
+      applyBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        dismissTooltip(tooltip);
+        ui.onApplyRewrite(text);
+        el.focus?.();
+      });
+      retryBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        runDraftMode(postText, mode, chip, chips);
+      });
+      copyBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        navigator.clipboard.writeText(text).then(() => {
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 2000);
+        }).catch(() => {});
+      });
+    }).catch(error => {
+      if (error?.name === 'AbortError' || controller.signal.aborted) return;
+      pending.textContent = error?.message === 'unavailable' || error?.message === 'Chrome AI not found'
+        ? REWRITE_LOCAL_AI_NOTE
+        : 'Couldn’t draft a reply — try again.';
+    }).finally(() => {
+      finish();
+      placeTooltip(tooltip, badge);
+    });
+  };
+
+  openDraftUI = () => {
+    if (activeTooltip && activeTooltip !== tooltip) dismissActiveTooltip();
+    if (isVisible(tooltip) && tooltip.classList.contains('cv-tooltip--draft')) {
+      dismissTooltip(tooltip);
+      return;
+    }
+    const postText = extractPostContext(el);
+    if (!postText) return;
+    renderDraftTooltip(tooltip, postText, {
+      onDraft: (mode, chip, chips) => runDraftMode(postText, mode, chip, chips),
+      onHideSite: ui.onHideSite,
+    });
+    showTooltip(tooltip, badge);
+    activeTooltip = tooltip;
+  };
+
   const onInput = (options = {}) => {
     if (typeof options === 'boolean') options = { force: options };
     const { force = false, immediate = false, manualOnly = false, openTooltip = false } = options;
@@ -1899,6 +2246,10 @@ function attachToInput(el) {
     state.openOnResult = openTooltip ? requestId : null;
     if (!state.applying) state.undoText = null;
     if (text.length < MIN_LENGTH) {
+      if (text.length === 0 && document.activeElement === el && showDraftBadge()) {
+        if (!tooltip.classList.contains('cv-tooltip--draft')) dismissTooltip(tooltip);
+        return;
+      }
       sp(badge, 'display', 'none');
       dismissTooltip(tooltip);
       return;
@@ -2066,6 +2417,8 @@ function attachToInput(el) {
     if (state.lastText.length >= MIN_LENGTH) {
       placeBadge(badge, el);
       sp(badge, 'display', 'inline-flex');
+    } else if (state.lastText.length === 0) {
+      showDraftBadge();
     }
   };
 
@@ -2093,6 +2446,9 @@ function attachToInput(el) {
   });
   el.addEventListener('focus',  onFocus);
   el.addEventListener('blur',   onBlur);
+  if (typeof document !== 'undefined' && document.activeElement === el && getText(el).trim().length === 0) {
+    showDraftBadge();
+  }
   const onShortcut = e => {
     if (e.altKey && e.shiftKey && e.code === 'KeyC') {
       e.preventDefault();
@@ -2113,6 +2469,8 @@ function attachToInput(el) {
     invalidateRequest(state);
     state.rewriteAbort?.abort();
     state.rewriteAbort = null;
+    state.draftAbort?.abort();
+    state.draftAbort = null;
     if (activeTooltip === tooltip) activeTooltip = null;
     badge.remove();
     tooltip.remove();
@@ -2264,17 +2622,22 @@ if (typeof module !== 'undefined' && module.exports) {
     attachToInput,
     applyViaExecCommand,
     beginInputChange,
+    buildDraftMessages,
     buildMessages,
     buildRewriteMessages,
     buildTooltipTools,
     cacheKey,
     cleanRewriteOutput,
     cleanResultCache,
+    constructDraftSession,
     constructSession,
     DECISION_SCHEMA,
+    DRAFT_MODES,
+    draftReply,
     effectiveMode,
     expireReusableSession,
     extractEarlySentiment,
+    extractPostContext,
     FEW_SHOT,
     getCachedResult,
     getModelStatus,
@@ -2285,6 +2648,7 @@ if (typeof module !== 'undefined' && module.exports) {
     isCleanupEligible,
     isCurrentRequest,
     isChromeBuild,
+    isDraftHost,
     isEdgeBrowser,
     isFirefoxMLContext,
     jevAutoHost,

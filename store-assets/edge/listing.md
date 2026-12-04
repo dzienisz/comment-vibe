@@ -57,16 +57,16 @@ https://partner.microsoft.com/dashboard/microsoftedge/overview →
 
 ### Short description
 
-Write with more clarity. AI shows how your comment may land before you post — on-device with Edge's built-in AI, or Fast mode with your key.
+Draft comments on LinkedIn & X and check your comment's tone before posting — on-device with Edge's built-in AI, or Fast mode with your key.
 
 ### Description
 
-Your words matter. Comment Vibe gives you a quiet second look before you share them.
+Your words matter. Comment Vibe drafts replies on LinkedIn and X and gives you a quiet second look before you post.
 
-As you write a comment, a small badge shows how it may land: Positive, Neutral, Negative or Toxic. Click it for a short explanation of why.
+Click into a comment box on LinkedIn or X to draft a reply in one click (Thoughtful, Ask a question, Supportive, or Short & casual) using Edge's on-device AI — you always review and post yourself. As you write on any site, a small badge shows how your comment may land: Positive, Neutral, Negative or Toxic. Click it for a short explanation and a kinder rewrite.
 
 HOW IT WORKS ON MICROSOFT EDGE
-• On-device (preview): in Edge 158 or later, enable "Prompt API" in edge://flags and restart — Comment Vibe then runs entirely on your device with Edge's built-in model, including kinder rewrite suggestions and writing actions. No account, no servers. Needs Windows 10/11, macOS 13.3+ or 64-bit Linux, 3 GB of GPU memory, 20 GB free disk; the model downloads once (a few GB).
+• On-device (preview): in Edge 158 or later, enable "Prompt API" in edge://flags and restart — Comment Vibe then runs entirely on your device with Edge's built-in model, including reply drafting on LinkedIn and X, kinder rewrite suggestions, and writing actions. No account, no servers. Needs Windows 10/11, macOS 13.3+ or 64-bit Linux, 3 GB of GPU memory, 20 GB free disk; the model downloads once (a few GB).
 • Fast mode: on any other device, turn on "Fast tone check in the cloud" in the popup and paste your own SubQ (subq.ai) or TypeSafe (typesafe.ai) API key. Only the text being checked is sent to that provider, with your key, which stays in this browser and is never synced. Off by default.
 
 YOU'RE IN CONTROL

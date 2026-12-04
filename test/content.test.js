@@ -15,6 +15,7 @@ const {
   attachOnFocus,
   attachToInput,
   beginInputChange,
+  buildDraftMessages,
   buildMessages,
   buildRewriteMessages,
   buildTooltipTools,
@@ -22,11 +23,15 @@ const {
   cleanRewriteOutput,
   EDGE_AI_WATERMARK,
   cleanResultCache,
+  constructDraftSession,
   constructSession,
   DECISION_SCHEMA,
+  DRAFT_MODES,
+  draftReply,
   effectiveMode,
   expireReusableSession,
   extractEarlySentiment,
+  extractPostContext,
   FEW_SHOT,
   getCachedResult,
   getModelStatus,
@@ -37,6 +42,7 @@ const {
   isCleanupEligible,
   isCurrentRequest,
   isChromeBuild,
+  isDraftHost,
   isEdgeBrowser,
   isFirefoxMLContext,
   jevAutoHost,
@@ -2121,6 +2127,171 @@ test('turning Fast mode on switches an already-tracked field to click-to-check',
   } finally {
     state.cleanup();
     applyJevSetting(false);
+    delete global.location;
+  }
+});
+
+// ── Draft reply (LinkedIn & X) ───────────────────────────────────────────────
+
+test('isDraftHost matches LinkedIn and X domains only', () => {
+  assert.equal(isDraftHost('linkedin.com'), true);
+  assert.equal(isDraftHost('www.linkedin.com'), true);
+  assert.equal(isDraftHost('x.com'), true);
+  assert.equal(isDraftHost('mobile.x.com'), true);
+  assert.equal(isDraftHost('twitter.com'), true);
+  assert.equal(isDraftHost('youtube.com'), false);
+  assert.equal(isDraftHost('notlinkedin.com'), false);
+  assert.equal(isDraftHost(''), false);
+});
+
+test('extractPostContext reads LinkedIn post and comment bodies, ignores composers without a post', () => {
+  const postTextNode = { textContent: 'We cut our bundle size by 68% by moving back to server-rendered HTML.' };
+  const linkedinPost = { querySelector: sel => (sel.includes('update-components-text') ? postTextNode : null) };
+  const inputInPost = {
+    closest: sel => (sel.includes('feed-shared-update-v2') ? linkedinPost : null),
+  };
+  assert.equal(
+    extractPostContext(inputInPost, 'www.linkedin.com'),
+    'We cut our bundle size by 68% by moving back to server-rendered HTML.',
+  );
+
+  const commentNode = { textContent: 'Totally agree, client routers are overkill for content sites.' };
+  const commentItem = { querySelector: sel => (sel.includes('comments-comment-item__main-content') ? commentNode : null) };
+  const inputInComment = {
+    closest: sel => (sel.includes('comments-comment-item') ? commentItem : null),
+  };
+  assert.equal(
+    extractPostContext(inputInComment, 'www.linkedin.com'),
+    'Totally agree, client routers are overkill for content sites.',
+  );
+
+  const startPostComposer = { closest: () => null };
+  assert.equal(extractPostContext(startPostComposer, 'www.linkedin.com'), '');
+});
+
+test('extractPostContext reads X reply dialog and status page tweets, ignores home composer', () => {
+  const tweetNode = { textContent: 'Friday 8pm: 40 lines of vanilla JS. Sunday 11pm: Docker and Redis.' };
+  const dialog = { querySelector: sel => (sel === '[data-testid="tweetText"]' ? tweetNode : null) };
+  const modalInput = { closest: sel => (sel === '[role="dialog"]' ? dialog : null) };
+  assert.equal(extractPostContext(modalInput, 'x.com'), tweetNode.textContent);
+
+  global.location = { hostname: 'x.com', pathname: '/alice/status/123456' };
+  try {
+    const column = { querySelector: sel => (sel.includes('tweetText') ? tweetNode : null) };
+    const statusInput = { closest: sel => (sel.includes('primaryColumn') ? column : null) };
+    assert.equal(extractPostContext(statusInput, 'x.com'), tweetNode.textContent);
+
+    global.location = { hostname: 'x.com', pathname: '/home' };
+    assert.equal(extractPostContext(statusInput, 'x.com'), '');
+  } finally {
+    delete global.location;
+  }
+});
+
+test('extractPostContext truncates long posts and rejects tiny text', () => {
+  const longText = 'A'.repeat(1000);
+  const elLong = {
+    closest: sel => (sel === '[data-cv-post]' ? { getAttribute: () => longText } : null),
+  };
+  const out = extractPostContext(elLong, 'example.com');
+  assert.equal(out.length, 800);
+  assert.ok(out.endsWith('…'));
+
+  const elShort = {
+    closest: sel => (sel === '[data-cv-post]' ? { getAttribute: () => 'Hi' } : null),
+  };
+  assert.equal(extractPostContext(elShort, 'example.com'), '');
+});
+
+test('buildDraftMessages formats instructions and explicit language for every draft mode', () => {
+  for (const mode of Object.keys(DRAFT_MODES)) {
+    const [msg] = buildDraftMessages('Sample post about shipping faster.', mode, 'pl');
+    assert.equal(msg.role, 'user');
+    assert.match(msg.content, /Write in Polish\./);
+    assert.match(msg.content, /Sample post about shipping faster\./);
+  }
+  const [fallback] = buildDraftMessages('Sample post.', 'thoughtful', null);
+  assert.match(fallback.content, /Write in the same language as the post\./);
+  assert.throws(() => buildDraftMessages('Sample post.', 'unknown', 'en'));
+});
+
+test('draftReply uses a separate modern clone session, cleans quotes, and rejects in Firefox', async () => {
+  let baseDestroyed = 0;
+  let cloneDestroyed = 0;
+  let seenPrompt = null;
+  global.LanguageModel = {
+    availability: async () => 'available',
+    create: async () => ({
+      clone: async () => ({
+        prompt: async messages => { seenPrompt = messages; return '"Great point about keeping the stack small."'; },
+        destroy: () => { cloneDestroyed += 1; },
+      }),
+      destroy: () => { baseDestroyed += 1; },
+    }),
+  };
+
+  const reply = await draftReply('We moved back to plain HTML and cut LCP in half.', 'thoughtful', 'en');
+  assert.equal(reply, 'Great point about keeping the stack small.');
+  assert.equal(cloneDestroyed, 1);
+  assert.equal(baseDestroyed, 0);
+  assert.match(seenPrompt[0].content, /Write in English\./);
+
+  resetSessionState();
+  delete global.LanguageModel;
+  global.browser = { runtime: { sendMessage: async () => ({}) } };
+  try {
+    await assert.rejects(draftReply('Some post text here.', 'question', 'en'), /draft unavailable/);
+  } finally {
+    delete global.browser;
+  }
+});
+
+test('focusing an empty LinkedIn reply box shows Draft reply badge, generates a draft, and inserts it on Use this', async () => {
+  let drafted = 0;
+  global.LanguageModel = {
+    availability: async () => 'available',
+    create: async () => ({
+      clone: async () => ({
+        prompt: async () => {
+          drafted += 1;
+          return 'How did you convince the team to drop the client router?';
+        },
+        destroy() {},
+      }),
+      destroy() {},
+    }),
+  };
+  global.location = { hostname: 'www.linkedin.com', pathname: '/feed/' };
+  applySettings([], true, 'auto');
+
+  const { el, state } = attachFakeField();
+  el.closest = sel => (sel === '[data-cv-post]' ? { getAttribute: () => 'We migrated from SPA to server-rendered HTML and dropped bundle size 68%.' } : null);
+  try {
+    el.dispatchEvent({ type: 'focus' });
+    assert.match(state.badge.className, /cv-badge--draft/);
+    assert.equal(state.badge.style.getPropertyValue('display'), 'inline-flex');
+    assert.match(state.badge.textContent, /Draft reply/);
+
+    state.badge.dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.match(state.tooltip.className, /cv-tooltip--draft/);
+    assert.equal(state.tooltip.style.getPropertyValue('display'), 'block');
+
+    const chips = state.tooltip.querySelectorAll('.cv-tooltip-chip');
+    assert.equal(chips.length, Object.keys(DRAFT_MODES).length);
+    const questionChip = chips.find(c => c.dataset.draftMode === 'question');
+    assert.ok(questionChip);
+    questionChip.dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    assert.equal(drafted, 1);
+    assert.match(state.tooltip.textContent, /How did you convince the team to drop the client router\?/);
+
+    const applyBtn = state.tooltip.querySelector('.cv-tooltip-apply');
+    assert.ok(applyBtn);
+    applyBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.equal(el.value, 'How did you convince the team to drop the client router?');
+  } finally {
+    state.cleanup();
     delete global.location;
   }
 });
