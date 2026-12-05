@@ -3,7 +3,7 @@
   "name": "Comment Vibe — Free AI Comment Writer for LinkedIn & X",
   "short_name": "Comment Vibe",
   "description": "Draft comments on LinkedIn & X and check tone before posting with free on-device AI. Private, no account, never posts for you.",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "minimum_chrome_version": "127",
   "icons": {
     "16": "icons/icon16.png",
