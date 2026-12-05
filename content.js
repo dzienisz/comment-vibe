@@ -100,7 +100,7 @@ const DRAFT_MODES = {
   supportive: { label: 'Supportive',     resultLabel: 'Supportive reply',
                 instruction: 'Write a warm, supportive reply acknowledging a specific win or effort in the post.' },
   casual:     { label: 'Short & casual', resultLabel: 'Short reply',
-                instruction: 'Write one punchy, casual 1-sentence reply.' },
+                instruction: 'Write one short, plain, conversational sentence reacting to a specific detail in the post. Use everyday wording — no slang, idioms, or exaggerated exclamations.' },
 };
 
 const LANGUAGE_OPTIONS = {
