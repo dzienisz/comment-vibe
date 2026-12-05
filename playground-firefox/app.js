@@ -146,9 +146,12 @@ async function renderOverview(main) {
   main.appendChild(el('h1', { text: 'Firefox AI — środowisko testowe' }));
   main.appendChild(el('p', { class: 'lead', html:
     `Firefox nie udostępnia stronom <code>LanguageModel</code>, <code>Translator</code> ani <code>Summarizer</code>.
-     Lokalne AI jest dostępne tylko dla rozszerzeń: <code>browser.trial.ml</code> (Firefox 134+) uruchamia
-     potoki <strong>Transformers.js</strong> w osobnym procesie, na Twoim urządzeniu. To nie jest czat — każde
-     zadanie ma swój mały model. Stan dokumentacji: <strong>${FIREFOX_INFO.verifiedAt}</strong>,
+     Eksperymentalne API dla rozszerzeń <code>browser.trial.ml</code> (Firefox 134+) uruchamia
+     potoki <strong>Transformers.js</strong> w osobnym procesie, na Twoim urządzeniu — ale od
+     <strong>${FIREFOX_INFO.trialMlDeprecated.since}</strong> Mozilla wycofała uprawnienie <code>trialML</code>
+     w AMO (<a target="_blank" rel="noopener" href="${FIREFOX_INFO.trialMlDeprecated.prUrl}"><code>${FIREFOX_INFO.trialMlDeprecated.linterRule}</code></a>),
+     więc nowych wersji z <code>trialML</code> nie da się już podpisać ani opublikować na AMO (zostają tylko testy lokalne przez <code>about:debugging</code>).
+     Stan dokumentacji: <strong>${FIREFOX_INFO.verifiedAt}</strong>,
      Firefox ${FIREFOX_INFO.release} (Beta ${FIREFOX_INFO.beta}, Nightly ${FIREFOX_INFO.nightly}, ESR ${FIREFOX_INFO.esr}).` }));
 
   const env = el('div', { class: 'card' });

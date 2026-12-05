@@ -10,13 +10,18 @@
 // z własnego huba Mozilli oraz z organizacji Mozilla i Xenova na Hugging Face.
 
 const FIREFOX_INFO = {
-  verifiedAt: '2026-11-30',
+  verifiedAt: '2026-12-05',
   release: 161,
   beta: 162,
   nightly: 163,
   esr: '153.8.0esr',
   docs: 'https://firefox-source-docs.mozilla.org/toolkit/components/ml/extensions.html',
   examples: 'https://github.com/firefox-ai',
+  trialMlDeprecated: {
+    since: '2026-11-24',
+    linterRule: 'MANIFEST_DEPRECATED_TRIALML_PERMISSION',
+    prUrl: 'https://github.com/mozilla/addons-linter/pull/6279',
+  },
 };
 
 const TASKS = [

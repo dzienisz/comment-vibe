@@ -868,13 +868,18 @@ const AVAIL_META = {
 // stronach WWW — lokalne AI jest tylko dla rozszerzeń (browser.trial.ml), więc
 // dema na żywo są w osobnym rozszerzeniu playground-firefox/.
 const FIREFOX_STATUS = {
-  verifiedAt: '2026-11-30',
+  verifiedAt: '2026-12-05',
   release: 161,
   beta: 162,
   nightly: 163,
   esr: '153.8.0esr',
   docs: 'https://firefox-source-docs.mozilla.org/toolkit/components/ml/extensions.html',
   playgroundUrl: 'https://github.com/dzienisz/comment-vibe/tree/main/playground-firefox',
+  trialMlDeprecated: {
+    since: '2026-11-24',
+    linterRule: 'MANIFEST_DEPRECATED_TRIALML_PERMISSION',
+    prUrl: 'https://github.com/mozilla/addons-linter/pull/6279',
+  },
   webApis: [
     { api: 'Prompt API (LanguageModel)', position: 'negative', issue: 1213 },
     { api: 'Translator', position: 'negative', issue: 1015 },
