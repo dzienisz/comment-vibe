@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Comment Vibe — Private AI Tone Checker & Comment Rewriter",
+  "name": "Comment Vibe — Free AI Comment Writer for LinkedIn & X",
   "short_name": "Comment Vibe",
-  "description": "On-device AI checks your comment's tone on LinkedIn, X, YouTube or Reddit and offers a kinder rewrite before posting. Private, free.",
+  "description": "Draft comments on LinkedIn & X and check tone before posting with free on-device AI. Private, no account, never posts for you.",
   "version": "1.13.1",
   "minimum_chrome_version": "127",
   "icons": {

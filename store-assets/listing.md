@@ -6,78 +6,48 @@ The store shows the manifest `name`, so a title change ships with the next
 upload (any version bump — Chrome update reviews are usually fast). Keep the
 brand, append the searchable keywords people actually type:
 
-> **Comment Vibe — Private AI Tone Checker & Comment Rewriter**
+> **Comment Vibe — Free AI Comment Writer for LinkedIn & X**
 
-Why: "Comment Vibe" alone carries zero search keywords. Competing listings in
-the comment niche (Reepl, Replya, Leadmate, Comment Whisper, Englify) all put
-the action ("comment generator", "fix my comment", "rewriter") in the title;
-"tone checker", "comment rewriter", "AI" and "private" are the words people
-actually type.
+Why: "Comment Vibe — Private AI Tone Checker & Comment Rewriter" shipped since
+1.12.1 (2026-10-29) and showed no impression lift over 30+ days (Sep 36, Oct 58,
+Nov 47 monthly CWS impressions; ~13 weekly active users). Store search research
+shows far higher demand for "linkedin comment", "ai comment generator" and
+"reply generator" than for "tone checker". The extension now drafts replies on
+LinkedIn and X with on-device AI while keeping tone checking and rewrites intact.
 Do not fully rename — the listing URL, reviews and existing links stay tied to
 the current identity.
 
-### Measuring this title (hold until 2026-11-28)
+### Measuring this title (30-day test)
 
-The title above has shipped since 1.12.1 (tagged 2026-10-29). A title change
-resets the comparison, so do not change `name` or the summary again before
-**2026-11-28** — one title needs about 30 days of data.
-
-Record these from the Chrome Web Store Developer Dashboard (Analytics) and,
-for Edge, from Partner Center. Use the date the 1.12.1 update actually went
-live in each store, which can be later than the tag:
-
-| Chrome Web Store | Impressions | Listing views | Installs |
-|---|---|---|---|
-| 30 days before the title went live | | | |
-| 30 days after | | | |
-
-| Edge Add-ons | Impressions | Listing views | Installs |
-|---|---|---|---|
-| 30 days before the title went live | | | |
-| 30 days after | | | |
-
-Firefox still uses the older title ("Comment Vibe — Private AI Tone Checker";
-AMO names are capped lower), but it is not a usable control: on 2026-11-13 the
-public AMO API reported 1 average daily user and 0 weekly downloads.
-
-Decision rule:
-
-- Impressions and installs clearly up: keep the title.
-- No movement after 30 days: test one candidate for the next 30 days —
-  **Comment Vibe — AI Tone Checker & Comment Rewriter for LinkedIn** (62 chars;
-  the Chrome limit is 75). It trades "Private" for the platform keyword.
-  Known costs: a third-party trademark in the title (store review or a
-  complaint can force a rename), and it reads as LinkedIn-only although the
-  extension works on X, YouTube and Reddit too.
-
-Considered and set aside: "…AI Tone Checker & Grammar Fix for LinkedIn".
-"Grammar" is the highest-volume writing keyword, but it puts the listing up
-against dedicated grammar checkers, grammar fixing is a secondary action here,
-and the Firefox build has no rewrite or grammar action at all.
+Compare 30 days after the update goes live against the pre-change baseline
+(~50 monthly CWS impressions, ~13 weekly active users). If impressions roughly
+double (~100+/month) and weekly users grow, keep investing; otherwise stop
+investing in this direction.
 
 Changing `name` or `description` also means updating `test/manifest.test.js`,
-which pins the description text and the Firefox name.
+which pins the Chrome and Firefox descriptions and the Firefox name.
 
 ## Summary (max 132 chars — this is the `description` field in manifest.json)
 
-Recommended (132 chars):
-> On-device AI checks your comment's tone on LinkedIn, X, YouTube or Reddit and offers a kinder rewrite before posting. Private, free.
+Recommended (126 chars):
+> Draft comments on LinkedIn & X and check tone before posting with free on-device AI. Private, no account, never posts for you.
 
-Why: site names and "rewrite" are the search terms; "Private, free" answers the
-two most common complaints in competitor reviews (sign-in walls, paywalls).
+Why: leads with the main search terms ("Draft comments on LinkedIn & X", "free",
+"on-device AI") while keeping tone checking and answering the top complaints in
+competitor reviews (sign-in walls, daily limits, paywalls, auto-posting).
 
 ## Detailed description (paste into the CWS dashboard — plain text, no markdown)
 
-You know the feeling: you fire off a comment on LinkedIn, X, YouTube or Reddit, and an hour later you wish you had said it differently. Comment Vibe gives you that second look before you post — without an account, without a server, and without ever posting for you.
+Write better replies on LinkedIn and X in seconds — and check your tone before you post anywhere. Comment Vibe runs free, private, on-device AI directly in Chrome: no account, no daily limits, no servers, and it never posts for you.
 
-Your words matter. Comment Vibe gives you a quiet second look before you share them.
+DRAFT REPLIES ON LINKEDIN & X
+1. Click into any comment or reply box on LinkedIn or X (Twitter).
+2. Click the "✦ Draft reply" badge beside the box.
+3. Pick a style: Thoughtful, Ask a question, Supportive, or Short & casual.
+4. Review the draft, click "Use this" to insert it (or "Try again" / "Copy"), edit if you like, and post it yourself.
 
-As you write a comment, a small badge shows how it may land. If your draft sounds harsh, click it for a clear explanation and a kinder rewrite that keeps your point. Everything is powered by Chrome's built-in Gemini Nano model on your device — no account, no servers, and no data collection.
-
-HOW IT WORKS
-1. Type a comment on LinkedIn, X (Twitter), YouTube, Reddit — or anywhere with a comment box.
-2. See a small, steady badge beside your draft. It updates quietly as you write.
-3. Tap the badge for context. When your draft needs care, choose a kinder rewrite or copy it for later.
+CHECK TONE & REWRITE ANYWHERE
+As you type a comment on LinkedIn, X, YouTube, Reddit — or any site with a comment box — a small badge shows how it may land: Positive, Neutral, Negative, or Toxic. If your draft sounds harsh, click the badge for a clear explanation and a kinder rewrite that keeps your point. Everything is powered by Chrome's built-in Gemini Nano model on your device — no account, no servers, and no data collection.
 
 YOU STAY IN CONTROL
 • Never posts, edits or sends anything for you — you read every suggestion and decide

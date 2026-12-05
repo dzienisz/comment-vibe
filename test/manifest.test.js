@@ -12,14 +12,19 @@ const firefoxManifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.fir
 test('manifest descriptions fit the 132-character store limit', () => {
   for (const manifest of [chromeManifest, firefoxManifest]) {
     assert.ok(manifest.description.length <= 132, `${manifest.description.length}-character description`);
-    assert.equal(
-      manifest.description,
-      "On-device AI checks your comment's tone on LinkedIn, X, YouTube or Reddit and offers a kinder rewrite before posting. Private, free."
-    );
   }
+  assert.equal(
+    chromeManifest.description,
+    'Draft comments on LinkedIn & X and check tone before posting with free on-device AI. Private, no account, never posts for you.'
+  );
+  assert.equal(
+    firefoxManifest.description,
+    "On-device AI checks your comment's tone on LinkedIn, X, YouTube or Reddit and offers a kinder rewrite before posting. Private, free."
+  );
 });
 
 test('manifest names fit their store limits', () => {
+  assert.equal(chromeManifest.name, 'Comment Vibe — Free AI Comment Writer for LinkedIn & X');
   assert.ok(chromeManifest.name.length <= 75, `${chromeManifest.name.length}-character Chrome name`);
   assert.equal(firefoxManifest.name, 'Comment Vibe — Private AI Tone Checker');
   assert.ok(firefoxManifest.name.length <= 45, `${firefoxManifest.name.length}-character Firefox name`);
