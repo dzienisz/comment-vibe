@@ -241,8 +241,9 @@ function renderFirefox() {
   main.appendChild(el('h1', { text: 'Firefox — lokalne AI' }));
   main.appendChild(el('p', { class: 'lead', html:
     `Firefox <strong>nie udostępnia stronom</strong> żadnego z API z tego środowiska, więc dema obok pokażą tam
-     „brak API”. Lokalne AI w Firefoksie jest <strong>tylko dla rozszerzeń</strong>: <code>browser.trial.ml</code>
-     (Firefox 134+) uruchamia modele Transformers.js na urządzeniu. Stan na <strong>${fx.verifiedAt}</strong>:
+     „brak API”. Eksperymentalne API dla rozszerzeń <code>browser.trial.ml</code> (Firefox 134+) zostało
+     <strong>wycofane w AMO</strong> — od <strong>${fx.trialMlDeprecated.since}</strong> walidator Mozilli odrzuca nowe zgłoszenia
+     i aktualizacje z uprawnieniem <code>trialML</code>. Stan na <strong>${fx.verifiedAt}</strong>:
      Firefox ${fx.release}, Beta ${fx.beta}, Nightly ${fx.nightly}, ESR ${fx.esr}.` }));
 
   const web = el('div', { class: 'card' });
@@ -266,11 +267,17 @@ function renderFirefox() {
   main.appendChild(web);
 
   const ext = el('div', { class: 'card' });
-  ext.appendChild(el('h2', { text: 'API rozszerzeń: browser.trial.ml' }));
+  ext.appendChild(el('h2', { text: 'API rozszerzeń: browser.trial.ml (wycofane w AMO)' }));
+  ext.appendChild(el('p', {}, el('span', { class: 'pill av-no', text: `⚠️ Wycofane — AMO odrzuca trialML od ${fx.trialMlDeprecated.since}` })));
   ext.appendChild(el('p', { html:
-    'Każde zadanie ma własny mały model, a nie jeden czat. Dozwolone są modele z huba Mozilli oraz z organizacji ' +
-    '<strong>Mozilla</strong> i <strong>Xenova</strong> na Hugging Face. Rozszerzenie prosi o opcjonalne uprawnienie ' +
-    '<code>trialML</code>, ma jeden silnik naraz i nie może go zamknąć bez przeładowania. Comment Vibe w Firefoksie używa ' +
+    `Mozilla wycofała eksperymentalne uprawnienie <code>trialML</code> (<a target="_blank" rel="noopener" href="${fx.trialMlDeprecated.prUrl}"><code>${fx.trialMlDeprecated.linterRule}</code></a>). ` +
+    'AMO nie podpisuje ani nie przyjmuje już nowych wersji rozszerzeń z <code>trialML</code> w <code>manifest.json</code> ' +
+    '(„The trial API behind the trialML permission has been discontinued”). Lokalne uruchomienie przez ' +
+    '<code>about:debugging</code> działa jeszcze tylko w wersjach Firefoksa, które utrzymują to API.' }));
+  ext.appendChild(el('p', { html:
+    'Jak to działało: każde zadanie miało własny mały model z huba Mozilli lub z organizacji ' +
+    '<strong>Mozilla</strong> i <strong>Xenova</strong> na Hugging Face. Rozszerzenie prosiło o opcjonalne uprawnienie ' +
+    '<code>trialML</code>, miało jeden silnik naraz i nie mogło go zamknąć bez przeładowania. Comment Vibe 1.13.1 w Firefoksie używa ' +
     'zadania <code>zero-shot-classification</code>.' }));
   ext.appendChild(el('p', { class: 'muted', text: `Zadania (taskName): ${fx.tasks.join(', ')}.` }));
   ext.appendChild(el('div', { class: 'code-wrap' }, el('pre', {}, el('code', { text:
@@ -298,6 +305,7 @@ const [{ summary_text }] = await browser.trial.ml.runEngine({ args: [text] });` 
 
   main.appendChild(el('p', { class: 'muted', html:
     `Źródła: <a target="_blank" rel="noopener" href="${fx.docs}">WebExtensions AI API</a> · ` +
+    `<a target="_blank" rel="noopener" href="${fx.trialMlDeprecated.prUrl}">addons-linter #6279 (wycofanie trialML)</a> · ` +
     '<a target="_blank" rel="noopener" href="https://github.com/mozilla/standards-positions">Mozilla standards positions</a> · ' +
     '<a target="_blank" rel="noopener" href="https://github.com/mdn/browser-compat-data">MDN browser-compat-data</a>' }));
 }

@@ -174,4 +174,9 @@ test('website Firefox status lists web APIs as unavailable with Mozilla position
   for (const row of FIREFOX_STATUS.webApis) assert.ok(POSITION_META[row.position], row.api);
   assert.equal(FIREFOX_STATUS.tasks.length, 22);
   assert.match(FIREFOX_STATUS.playgroundUrl, /playground-firefox$/);
+  assert.deepEqual(
+    { ...FIREFOX_STATUS.trialMlDeprecated },
+    { ...FIREFOX_INFO.trialMlDeprecated },
+  );
+  assert.equal(FIREFOX_STATUS.trialMlDeprecated.linterRule, 'MANIFEST_DEPRECATED_TRIALML_PERMISSION');
 });
