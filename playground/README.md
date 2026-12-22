@@ -48,7 +48,8 @@ Możesz użyć dowolnego istniejącego serwera statycznego — nie instaluj zale
   `chrome://flags/#decisions-api` (sprawdzone w Chrome 158 Dev; w 156 Stable go nie ma). Demo działa też
   z [rozszerzeniem WebAI](https://web-ai.studio/extension), które dodaje `DecisionModel` z lokalnym modelem Laya.
 - **Semantic Embedder API** (`SemanticEmbedder`) to wczesna propozycja; od Chrome 155 (także w 156 Stable) działa za flagą
-  `chrome://flags/#semantic-embedder-api` (model pobiera się przy pierwszym `create()`).
+  `chrome://flags/#semantic-embedder-api` (model pobiera się przy pierwszym `create()`); od Chrome 159
+  `embeddingSpace: 'embeddinggemma-300m'` jest wymagane w `availability()` i `create()`.
 - **WebMCP** pozostaje w origin trial (przedłużonym do Chrome 162). Lokalnie Google udostępnia flagę
   `chrome://flags/#enable-webmcp-testing`. Wykrycie `registerTool` nie potwierdza obecności agenta.
 - Dema Prompt i Summarizer startują z angielskim tekstem. Obsługiwane języki zależą od API;
