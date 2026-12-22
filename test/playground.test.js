@@ -77,6 +77,16 @@ test('availability checks use the selected demo options', async () => {
   assert.equal(getApiOptions(api).targetLanguage, 'pl');
 });
 
+test('Semantic Embedder availability uses its configured embedding space', async () => {
+  let options;
+  const { APIS, checkApi } = loadPlayground({ SemanticEmbedder: {
+    availability: async value => { options = value; return 'available'; },
+  } });
+  const api = APIS.find(api => api.id === 'embedder');
+  assert.equal(await checkApi(api), 'available');
+  assert.deepEqual({ ...options }, { embeddingSpace: 'embeddinggemma-300m' });
+});
+
 test('legacy Prompt demo uses the same detected namespace and releases its session', async () => {
   let destroyed = 0;
   const { APIS } = loadPlayground({ ai: { languageModel: { create: async () => ({
@@ -286,15 +296,20 @@ test('Decisions API formats array-shaped probabilities from the WebAI polyfill',
 
 test('Semantic Embedder demo embeds one batch and ranks sentences by cosine similarity', async () => {
   let input;
-  const { APIS } = loadPlayground({ SemanticEmbedder: { create: async () => ({
-    embed: async texts => {
-      input = texts;
-      return { embeddings: [{ values: [1, 0] }, { values: [0, 1] }, { values: [1, 0.1] }] };
-    },
-    destroy() {},
-  }) } });
+  let createOptions;
+  const { APIS } = loadPlayground({ SemanticEmbedder: { create: async options => {
+    createOptions = options;
+    return {
+      embed: async texts => {
+        input = texts;
+        return { embeddings: [{ values: [1, 0] }, { values: [0, 1] }, { values: [1, 0.1] }] };
+      },
+      destroy() {},
+    };
+  } } });
   const api = APIS.find(api => api.id === 'embedder');
   const out = await api.demo.run({ base: 'fox', others: 'tax\n\nhound' }, report);
+  assert.equal(createOptions.embeddingSpace, 'embeddinggemma-300m');
   assert.equal(JSON.stringify(input), '["fox","tax","hound"]');
   assert.match(out, /Wektor: 2 wymiarów/);
   assert.ok(out.indexOf('hound') < out.indexOf('tax'));

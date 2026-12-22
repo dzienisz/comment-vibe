@@ -652,6 +652,7 @@ if (await DecisionModel.availability(schema) !== 'unavailable') {
     name: 'Semantic Embedder API',
     globalName: 'SemanticEmbedder',
     status: 'dev-trial',
+    availabilityOptions: { embeddingSpace: 'embeddinggemma-300m' },
     tagline: 'Wektory znaczenia (embeddingi) tekstu, liczone lokalnie.',
     description: `Zamienia tekst na wektor liczb (<code>Float32Array</code>), który opisuje jego
       <strong>znaczenie</strong>. Teksty o podobnym sensie dają podobne wektory, nawet gdy nie mają
@@ -661,10 +662,14 @@ if (await DecisionModel.availability(schema) !== 'unavailable') {
       <br><br><strong>Wczesna propozycja Google</strong> (explainer, bez zgody na wydanie). Od Chrome 155
       Stable działa za flagą <code>chrome://flags/#semantic-embedder-api</code> (w 156 Stable też jest) — sprawdziliśmy w 155:
       model pobrał się w ~10 s, wektor ma 768 wymiarów, a <code>embed()</code> trwa ~130–300 ms na CPU.
-      Kształt wyniku i opcje mogą się jeszcze zmienić.`,
+      Kształt wyniku i opcje mogą się jeszcze zmienić. Od Chrome 159 opcja <code>embeddingSpace</code>
+      jest wymagana w <code>availability()</code> i <code>create()</code> (jedyna wartość:
+      <code>embeddinggemma-300m</code>); każdy embedding ma pole <code>embeddingSpace</code>, a
+      <code>SemanticEmbedder.params()</code> podaje <code>shutdownDate</code>, gdy wsparcie przestrzeni wygasa.`,
     versions: [
       { v: 'Explainer', label: 'Wczesny szkic zespołu Chrome Built-in AI — bez zgody na wydanie', state: 'past' },
-      { v: 'Chrome 155', label: 'Developer trial za flagą #semantic-embedder-api', state: 'now' },
+      { v: 'Chrome 155', label: 'Developer trial za flagą #semantic-embedder-api', state: 'past' },
+      { v: 'Chrome 159', label: 'embeddingSpace wymagane w availability() i create()', state: 'now' },
       { v: 'Kolejne wersje', label: 'Origin trial / stable — brak potwierdzonej daty', state: 'future' },
     ],
     links: [
@@ -673,8 +678,9 @@ if (await DecisionModel.availability(schema) !== 'unavailable') {
       { label: 'Playground Semantic Embedder w Web AI Studio', url: 'https://web-ai.studio/playgrounds/semantic-embedder' },
     ],
     usage: `// Wymaga chrome://flags/#semantic-embedder-api — API może się zmienić.
-if (await SemanticEmbedder.availability() !== 'unavailable') {
-  const embedder = await SemanticEmbedder.create();
+const options = { embeddingSpace: 'embeddinggemma-300m' };
+if (await SemanticEmbedder.availability(options) !== 'unavailable') {
+  const embedder = await SemanticEmbedder.create(options);
   const { embeddings } = await embedder.embed([
     'The quick brown fox jumps over the lazy dog.',
     'A fast, dark-colored fox leaps over a resting hound.',
@@ -829,6 +835,7 @@ const TIPS = {
     'API jest prototypem — zawsze rób feature detection i miej fallback (Prompt API albo prostsze reguły).',
   ],
   embedder: [
+    'Podawaj tę samą wartość <code>embeddingSpace</code> w <code>availability()</code> i <code>create()</code>; wektory są porównywalne tylko w obrębie jednej przestrzeni.',
     'Wektory z różnych modeli (albo wersji modelu) nie są porównywalne — zapisuj, czym je policzono, i przelicz bazę po zmianie modelu.',
     'Wiele tekstów przekazuj jako tablicę w jednym <code>embed()</code>; batch jest szybszy niż osobne wywołania.',
     'API nie dzieli tekstu samo — długie dokumenty podziel na fragmenty (explainer podaje limit ok. 2048 tokenów).',
