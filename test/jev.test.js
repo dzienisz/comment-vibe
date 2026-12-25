@@ -84,7 +84,7 @@ test('registers the anonymous uninstall survey URL once', () => {
 
 test('buildJevRequest asks one four-way tone choice and truncates long text', () => {
   const request = buildJevRequest('x'.repeat(5000));
-  assert.equal(request.model, 'jev-latest');
+  assert.equal(request.model, 'jev-1.16.0');
   assert.equal(request.state.length, 4000);
   assert.equal(request.questions.tone.type, 'choice');
   assert.deepEqual(Object.keys(request.questions.tone.criteria), ['positive', 'neutral', 'negative', 'toxic']);
@@ -188,8 +188,8 @@ test('cv-jev-test surfaces a rejected key', async () => {
 
 test('buildJevRequest picks the provider model', () => {
   assert.equal(buildJevRequest('hi', 'subq').model, 'subq-snap-preview');
-  assert.equal(buildJevRequest('hi').model, 'jev-latest');
-  assert.equal(buildJevRequest('hi', 'typesafe').model, 'jev-latest');
+  assert.equal(buildJevRequest('hi').model, 'jev-1.16.0');
+  assert.equal(buildJevRequest('hi', 'typesafe').model, 'jev-1.16.0');
 });
 
 test('jevAnalyze with provider subq posts to SubQ and labels the result', async () => {

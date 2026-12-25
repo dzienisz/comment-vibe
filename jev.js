@@ -34,7 +34,7 @@ const JEV_PROVIDERS = {
     vendor: 'TypeSafe',
     endpoint: 'https://api.typesafe.ai/v1/systemone',
     origin: 'https://api.typesafe.ai/*',
-    model: 'jev-latest',
+    model: 'jev-1.16.0',
     keyStorage: 'cvJevKey',
   },
 };
