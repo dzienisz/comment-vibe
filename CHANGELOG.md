@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-25
+
 ### Changed
 
 - Fast mode (Jev provider) pins TypeSafe's `jev-1.16.0` instead of the `jev-latest` alias (which still points to 1.14). On 60 test comments in five languages 1.16 got 59/60 vs 58/60, resisted a prompt-injection comment that 1.14 misread, and is TypeSafe's first long-term-support model (supported to at least December 2028).
