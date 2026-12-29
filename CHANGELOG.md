@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Playground: release status as of 2026-12-29.** Chrome 159 Stable, next Stable 160 on 2027-01-05 (Chromium Dash); Firefox 162, Beta 163, Nightly 164, ESR 153.9.0esr in both playgrounds; Edge 159 Stable, 160 Beta, 161 Dev, 162 Canary. Updated API notes for WebMCP Intent to Ship targeting Chrome 162, Language Detector on Chrome 157 Android, Translator planned for Chrome 161 Android, closed Writer/Rewriter deprecation consultation, and Chrome Enterprise's planned Gemma 4 rollout around Chrome 162.
+
 ## [1.14.1] - 2026-12-25
 
 ### Changed

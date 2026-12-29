@@ -23,10 +23,10 @@ function defaults(api) {
 
 test('release snapshot distinguishes stable from planned releases', () => {
   const { RELEASE_INFO, APIS } = loadPlayground();
-  assert.equal(RELEASE_INFO.verifiedAt, '2026-11-30');
-  assert.equal(RELEASE_INFO.stable, 158);
-  assert.equal(RELEASE_INFO.beta, 159);
-  assert.equal(RELEASE_INFO.nextStableDate, '2026-12-08');
+  assert.equal(RELEASE_INFO.verifiedAt, '2026-12-29');
+  assert.equal(RELEASE_INFO.stable, 159);
+  assert.equal(RELEASE_INFO.beta, 160);
+  assert.equal(RELEASE_INFO.nextStableDate, '2027-01-05');
   assert.equal(APIS.find(api => api.id === 'proofreader').status, 'dev-trial');
   assert.equal(APIS.find(api => api.id === 'writer').status, 'deprecating');
   assert.equal(APIS.find(api => api.id === 'rewriter').status, 'deprecating');

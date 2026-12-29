@@ -10,11 +10,11 @@
 // z własnego huba Mozilli oraz z organizacji Mozilla i Xenova na Hugging Face.
 
 const FIREFOX_INFO = {
-  verifiedAt: '2026-12-05',
-  release: 161,
-  beta: 162,
-  nightly: 163,
-  esr: '153.8.0esr',
+  verifiedAt: '2026-12-29',
+  release: 162,
+  beta: 163,
+  nightly: 164,
+  esr: '153.9.0esr',
   docs: 'https://firefox-source-docs.mozilla.org/toolkit/components/ml/extensions.html',
   examples: 'https://github.com/firefox-ai',
   trialMlDeprecated: {
