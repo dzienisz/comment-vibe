@@ -21,12 +21,12 @@ const dl = report => m =>
   });
 
 const RELEASE_INFO = {
-  verifiedAt: '2026-11-30',
-  stable: 158,
-  beta: 159,
-  nextStableDate: '2026-12-08',
+  verifiedAt: '2026-12-29',
+  stable: 159,
+  beta: 160,
+  nextStableDate: '2027-01-05',
   source: 'https://chromiumdash.appspot.com/schedule',
-  betaSource: 'https://chromestatus.com/release-notes/159',
+  betaSource: 'https://chromestatus.com/release-notes/160',
   roadmap: 'https://chromestatus.com/roadmap',
 };
 
@@ -229,7 +229,9 @@ const APIS = [
       czy opcja została przyjęta, i podaje TTFT, tok/s ciepłego dekodowania (mediana bez pierwszego,
       zimnego przebiegu) oraz opóźnienie odpowiedzi.
       <code>topK</code>, <code>temperature</code> i <code>LanguageModel.params()</code> to nadal ścieżka
-      rozszerzeń, nie domyślne API strony. Rozwój kolejnych języków nie ma tu przypisanej daty stable.`,
+      rozszerzeń, nie domyślne API strony. Według not wydań Chrome Enterprise (9.12.2026) od okolic Chrome 162
+      Google planuje stopniowo zastąpić Gemini Nano v3 modelem Gemma 4 z wbudowanym wsparciem kolejnych języków
+      (ar, zh, fr, de, hi, id, it, ja, ms, pt, es, th).`,
     versions: [
       { v: 'Chrome 127', label: 'Pierwsze wydanie za flagą (wczesny dostęp / origin trial)', state: 'past' },
       { v: 'Chrome 138', label: 'Stabilne dla rozszerzeń', state: 'past' },
@@ -354,7 +356,8 @@ console.log(summary);`,
       osobny model pobierany na żądanie. To jedno z dwóch API, które dodałem do Comment Vibe
       w wersji 1.1 — sugestia poprawy komentarza wraca w języku, w którym piszesz.`,
     versions: [
-      { v: 'Chrome 138', label: 'Stabilne (web + rozszerzenia)', state: 'now' },
+      { v: 'Chrome 138', label: 'Stabilne na desktopie (web + rozszerzenia)', state: 'now' },
+      { v: 'Chrome 161', label: 'Android: planowane wydanie wg dokumentacji Built-in AI (Chrome Status #5106126157905920)', state: 'future' },
     ],
     links: [
       { label: 'Dokumentacja: Translator API', url: 'https://developer.chrome.com/docs/ai/translator-api' },
@@ -398,8 +401,8 @@ console.log(pl);`,
       (0–1). Zwykle używane razem z Translatorem. W Comment Vibe to ono decyduje, na jaki
       język przetłumaczyć etykietę i sugestię.`,
     versions: [
-      { v: 'Chrome 138', label: 'Stabilne (web + rozszerzenia)', state: 'now' },
-      { v: 'Chrome 157', label: 'Android: Chrome Status planuje wydanie (status Proposed — bez potwierdzenia)', state: 'future' },
+      { v: 'Chrome 138', label: 'Stabilne na desktopie (web + rozszerzenia)', state: 'past' },
+      { v: 'Chrome 157', label: 'Stabilne także w Chrome na Androida (bez Android WebView)', state: 'now' },
     ],
     links: [
       { label: 'Dokumentacja: Language Detection', url: 'https://developer.chrome.com/docs/ai/language-detection' },
@@ -441,12 +444,12 @@ console.log(best.detectedLanguage, best.confidence);`,
       Writer był w praktyce szablonem system promptu nad tym samym modelem Gemini Nano.
       Google udostępnia <a target="_blank" rel="noopener" href="https://github.com/GoogleChromeLabs/web-ai-demos/tree/main/writer-rewriter-polyfills">polyfill</a>, który
       odtwarza <code>window.Writer</code> na <code>LanguageModel</code> z tymi samymi szablonami promptów.
-      Propozycja nie jest ostateczna — konsultacja trwa do 23 października 2026.
+      Konsultacja zakończyła się 23 października 2026; API pozostaje w developer trial bez potwierdzonej daty usunięcia.
       Comment Vibe nie używa Writer API, więc wycofanie go nie dotyczy.`,
     versions: [
       { v: 'Origin trial 137–148', label: 'Trial zakończony bez stabilnego wydania', state: 'past' },
-      { v: 'Październik 2026', label: 'Propozycja wycofania i usunięcia; polyfill na Prompt API; konsultacja do 23.10.2026', state: 'now' },
-      { v: 'Kolejne wersje', label: 'Usunięcie z Chrome — data niepotwierdzona', state: 'future' },
+      { v: 'Październik 2026', label: 'Propozycja wycofania i usunięcia; polyfill na Prompt API (konsultacja zakończona 23.10.2026)', state: 'now' },
+      { v: 'Kolejne wersje', label: 'Usunięcie z Chrome — data niepotwierdzona (nadal developer trial)', state: 'future' },
     ],
     links: [
       { label: 'Dokumentacja: Writer API', url: 'https://developer.chrome.com/docs/ai/writer-api' },
@@ -491,12 +494,12 @@ const text = await writer.write('A short product description for a coffee mug.')
       Dokładnie tak działa Comment Vibe od początku — przyciski „Friendlier", „Shorter" itd. to prompty
       do <code>LanguageModel</code>, więc wycofanie nas nie dotyczy.
       Dla istniejącego kodu Google udostępnia <a target="_blank" rel="noopener" href="https://github.com/GoogleChromeLabs/web-ai-demos/tree/main/writer-rewriter-polyfills">polyfill</a>
-      <code>window.Rewriter</code> na Prompt API. Propozycja nie jest ostateczna — konsultacja trwa
-      do 23 października 2026.`,
+      <code>window.Rewriter</code> na Prompt API. Konsultacja zakończyła się 23 października 2026;
+      API pozostaje w developer trial bez potwierdzonej daty usunięcia.`,
     versions: [
       { v: 'Origin trial 137–148', label: 'Trial zakończony bez stabilnego wydania', state: 'past' },
-      { v: 'Październik 2026', label: 'Propozycja wycofania i usunięcia; polyfill na Prompt API; konsultacja do 23.10.2026', state: 'now' },
-      { v: 'Kolejne wersje', label: 'Usunięcie z Chrome — data niepotwierdzona', state: 'future' },
+      { v: 'Październik 2026', label: 'Propozycja wycofania i usunięcia; polyfill na Prompt API (konsultacja zakończona 23.10.2026)', state: 'now' },
+      { v: 'Kolejne wersje', label: 'Usunięcie z Chrome — data niepotwierdzona (nadal developer trial)', state: 'future' },
     ],
     links: [
       { label: 'Dokumentacja: Rewriter API', url: 'https://developer.chrome.com/docs/ai/rewriter-api' },
@@ -722,15 +725,17 @@ if (await SemanticEmbedder.availability(options) !== 'unavailable') {
       wycofywane od Chrome 150 — narzędzia należą do konkretnej strony, nie do przeglądarki),
       a w Chrome 153 <code>execute(input, { signal })</code> pozwala obsługiwać anulowanie
       wywołań. Wyrejestrowanie narzędzia nie przerywa już trwającego wykonania.
-      <strong>Chrome 156 jest stabilny, ale WebMCP nadal jest origin trial</strong> (przedłużonym do Chrome 162) — numer
-      przeglądarki nie oznacza stabilności API. Wykrycie <code>registerTool</code> nie potwierdza
-      obecności agenta. To wpis informacyjny, bez dema; agent może korzystać z usług sieciowych.`,
+      <strong>WebMCP nadal jest origin trial</strong> (przedłużonym do Chrome 162); 23.12.2026 zespół Chrome wysłał
+      Intent to Ship z celem w Chrome 162 (desktop i Android, Chrome Status #5117755740913664), ale wydanie
+      stable nie jest jeszcze zatwierdzone — numer przeglądarki nie oznacza stabilności API. Wykrycie
+      <code>registerTool</code> nie potwierdza obecności agenta. To wpis informacyjny, bez dema; agent może
+      korzystać z usług sieciowych.`,
     versions: [
       { v: 'Chrome 149', label: 'Origin trial (od czerwca 2026) — wcześniej tylko za flagą', state: 'past' },
       { v: 'Chrome 150', label: 'navigator.modelContext wycofywane na rzecz document.modelContext', state: 'past' },
       { v: 'Chrome 153', label: 'Anulowanie przez execute(input, { signal }); wyrejestrowanie nie przerywa aktywnych wywołań.', state: 'past' },
       { v: 'Chrome 156', label: 'Origin trial przedłużony do Chrome 162. API nadal w trial.', state: 'now' },
-      { v: 'Kolejne wersje', label: 'Brak potwierdzonej daty stable WebMCP; śledź dokumentację i wykrywaj metody, nie numer Chrome.', state: 'future' },
+      { v: 'Chrome 162', label: 'Intent to Ship (23.12.2026, desktop + Android) — czeka na akceptację API owners.', state: 'future' },
     ],
     links: [
       { label: 'Dokumentacja: WebMCP', url: 'https://developer.chrome.com/docs/ai/webmcp' },
@@ -875,11 +880,11 @@ const AVAIL_META = {
 // stronach WWW — lokalne AI jest tylko dla rozszerzeń (browser.trial.ml), więc
 // dema na żywo są w osobnym rozszerzeniu playground-firefox/.
 const FIREFOX_STATUS = {
-  verifiedAt: '2026-12-05',
-  release: 161,
-  beta: 162,
-  nightly: 163,
-  esr: '153.8.0esr',
+  verifiedAt: '2026-12-29',
+  release: 162,
+  beta: 163,
+  nightly: 164,
+  esr: '153.9.0esr',
   docs: 'https://firefox-source-docs.mozilla.org/toolkit/components/ml/extensions.html',
   playgroundUrl: 'https://github.com/dzienisz/comment-vibe/tree/main/playground-firefox',
   trialMlDeprecated: {
@@ -915,11 +920,11 @@ const POSITION_META = {
 // Źródło: dokumentacja Microsoft Edge (web-platform), wpis o Aion Instruct z 19.11.2026
 // oraz edge://flags w Edge 158 Stable i 160 Canary.
 const EDGE_STATUS = {
-  verifiedAt: '2026-11-30',
-  stable: 158,
-  beta: 159,
-  dev: 160,
-  canary: 160,
+  verifiedAt: '2026-12-29',
+  stable: 159,
+  beta: 160,
+  dev: 161,
+  canary: 162,
   model: 'Aion Instruct',
   modelCard: 'https://huggingface.co/microsoft/Aion-1.0-Instruct-2.3B',
   announcement: 'https://blogs.windows.com/msedgedev/2026/11/19/hybrid-intelligence-on-the-web-introducing-aion-instruct-and-prompt-api-in-microsoft-edge/',

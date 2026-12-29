@@ -12,7 +12,7 @@ build step, no dependencies.
 
 ## Run it
 
-1. Firefox 134+ (current release: 158). Open `about:debugging#/runtime/this-firefox`.
+1. Firefox 134+ (current release: 162). Open `about:debugging#/runtime/this-firefox`.
 2. **Load Temporary Add-on…** → pick `playground-firefox/manifest.json`. The playground opens in a new tab;
    later, click the toolbar icon.
 3. Click **Przyznaj uprawnienie trialML** (grants the optional `trialML` permission).
